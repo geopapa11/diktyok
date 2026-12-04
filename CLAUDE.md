@@ -80,6 +80,7 @@ assets/news/
 - Relative `src`/`href` in `content.html` (e.g. `images/office.jpg`) are resolved against the item folder automatically.
 - Links like `#some-id` scroll inside the modal if the id is in the content; otherwise, if a page section has that id (e.g. `#members`), the modal closes and the page scrolls there. Ids must be unique across both languages (e.g. suffix `-gr` / `-en`).
 - Images in the content open in the lightbox; `img.news-content__banner` is styled as a masthead, `.news-content__photos` is a photo grid, and `img.news-content__float` is a smaller image on the right with the text wrapping around it (full width on phones).
+- Videos: embed YouTube (`https://www.youtube-nocookie.com/embed/ID`) or Google Drive (`https://drive.google.com/file/d/ID/preview`, file must be shared publicly) as an `<iframe loading="lazy">` inside `<div class="video-wrapper">` (16:9). Videos stop when the modal closes or the language changes. To show a chosen frame instead of the player's own preview, use a cover: `<div class="video-wrapper"><button type="button" class="video-cover" data-video-src="…embed URL…" data-video-title="…" aria-label="…"><img src="images/….jpg" alt="…"><span class="video-cover__play" aria-hidden="true">…play svg…</span></button></div>`; clicking it loads the player (cover images don't open the lightbox).
 - **Adding a news item:** create the folder with `news.json` + `content.html` (+ `thumb.jpg`, `images/`), then add its path to `assets/news/index.json`. Resize photos for the web (≈1600px wide) before adding them.
 
 ### Contact Form

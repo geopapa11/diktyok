@@ -12,7 +12,17 @@
     const langToggle = document.getElementById('langToggle');
     const langButtons = langToggle.querySelectorAll('[data-lang-btn]');
 
+    // Stop embedded videos (YouTube / Google Drive) by reloading their iframes
+    function stopVideos(root) {
+        root.querySelectorAll('iframe').forEach(frame => {
+            frame.src = frame.src;
+        });
+    }
+
     function setLanguage(lang) {
+        // The other language's news videos are only hidden, so stop them before switching
+        const newsContent = document.querySelector('.news-content');
+        if (newsContent) stopVideos(newsContent);
         document.body.classList.toggle('lang-en', lang === 'en');
         langButtons.forEach(btn => {
             btn.classList.toggle('active', btn.dataset.langBtn === lang);
@@ -948,6 +958,7 @@
 
     function closeNewsModal() {
         openNewsId = null;
+        stopVideos(newsModalBody);
         newsModal.classList.remove('open');
         document.body.style.overflow = '';
     }
@@ -996,10 +1007,22 @@
         });
 
         newsModalBody.addEventListener('click', (e) => {
+            // Click on a video cover image → replace it with the video player
+            const cover = e.target.closest('.video-cover');
+            if (cover) {
+                const frame = document.createElement('iframe');
+                frame.src = cover.dataset.videoSrc;
+                frame.title = cover.dataset.videoTitle || '';
+                frame.allow = 'autoplay; fullscreen';
+                frame.allowFullscreen = true;
+                cover.replaceWith(frame);
+                return;
+            }
+
             // Click on a photo → open it in the lightbox with the item's other photos
             const img = e.target.closest('img');
             if (img) {
-                const images = Array.from(newsModalBody.querySelectorAll('img'))
+                const images = Array.from(newsModalBody.querySelectorAll('img:not(.video-cover img)'))
                     .filter(i => i.offsetParent !== null); // only the visible language
                 currentGalleryImages = images.map(i => i.src);
                 openLightbox(Math.max(0, images.indexOf(img)));
