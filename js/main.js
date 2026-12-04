@@ -330,18 +330,10 @@
         const isUpcomingEvent = isUpcoming(event);
         const yearDisplay = isUpcomingEvent ? 'upcoming' : String(event.year);
 
-        // Build gallery data attributes - use the full event path which includes year folder
-        const eventBasePath = `assets/events/${event.path}`;
-        const galleryPath = event.gallery && event.gallery.length > 0
-            ? `${eventBasePath}/gallery/`
-            : null;
-        const galleryImages = event.gallery ? event.gallery.map(img => img.replace('gallery/', '')).join(', ') : '';
-        const thumbPath = event.thumb ? `${eventBasePath}/${event.thumb}` : null;
-
-        // Description container
-        const descHtml = event.descriptionHtml ? `
+        // Content container
+        const descHtml = event.contentHtml ? `
             <div class="event-card__description-full">
-                ${event.descriptionHtml}
+                ${event.contentHtml}
             </div>
         ` : '';
 
@@ -356,9 +348,6 @@
         const cardHtml = `
             <div class="event-card reveal"
                  data-year="${yearDisplay}"
-                 data-gallery="${galleryPath || ''}"
-                 data-gallery-images="${galleryImages}"
-                 data-thumb="${thumbPath || ''}"
                  data-event-id="${event.id}">
                 ${createDateHTML(event)}
                 <div class="event-card__info">
@@ -427,8 +416,8 @@
                         year: eventData.year,
                         thumb: eventData.thumb,
                         gallery: eventData.gallery || [],
-                        descriptionHtml: null, // Will be loaded on demand
-                        descriptionFile: eventData.descriptionFile,
+                        contentHtml: null, // Will be loaded on demand
+                        contentFile: eventData.contentFile,
                         location: eventData.location,
                         mapsUrl: eventData.mapsUrl,
                         onlineLink: eventData.onlineLink
@@ -570,34 +559,34 @@
             </p>
         `;
 
-        // Load description on demand if not already cached
-        async function loadDescription() {
-            if (event.descriptionHtml) {
-                modalBody.innerHTML = event.descriptionHtml;
+        // Load content on demand if not already cached
+        async function loadContent() {
+            if (event.contentHtml) {
+                modalBody.innerHTML = event.contentHtml;
                 return;
             }
 
-            if (!event.descriptionFile) {
+            if (!event.contentFile) {
                 modalBody.innerHTML = '';
                 return;
             }
 
             try {
-                const descResponse = await fetch(`assets/events/${event.path}/${event.descriptionFile}`);
-                if (descResponse.ok) {
-                    event.descriptionHtml = await descResponse.text();
-                    modalBody.innerHTML = event.descriptionHtml;
+                const contentResponse = await fetch(`assets/events/${event.path}/${event.contentFile}`);
+                if (contentResponse.ok) {
+                    event.contentHtml = await contentResponse.text();
+                    modalBody.innerHTML = event.contentHtml;
                 } else {
-                    console.error(`Failed to load description for ${event.id}:`, descResponse.status);
+                    console.error(`Failed to load content for ${event.id}:`, contentResponse.status);
                     modalBody.innerHTML = '';
                 }
             } catch (error) {
-                console.error(`Error loading description for ${event.id}:`, error);
+                console.error(`Error loading content for ${event.id}:`, error);
                 modalBody.innerHTML = '';
             }
         }
 
-        loadDescription();
+        loadContent();
 
         // Load Thumbnail
         modalHeaderImg.innerHTML = '';

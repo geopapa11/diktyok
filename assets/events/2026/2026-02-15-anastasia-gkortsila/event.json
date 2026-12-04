@@ -6,10 +6,10 @@
   },
   "date": "2026-02-15",
   "year": 2026,
-  "thumb": "thumb/thumb.jpg",
-  "descriptionFile": "description.html",
+  "thumb": "thumb.jpg",
+  "contentFile": "content.html",
   "gallery": [
-    "gallery/630620966_795978813511178_3533505173688601304_n.jpg"
+    "images/630620966_795978813511178_3533505173688601304_n.jpg"
   ],
   "location": {
     "gr": "Διαδικτυακή Εκδήλωση",
