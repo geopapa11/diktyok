@@ -1,0 +1,20 @@
+{
+  "id": "2025-07-newsletter-1",
+  "type": "newsletter",
+  "date": "2025-07",
+  "title": {
+    "gr": "Κ-Διασυνδέσεις — Τεύχος 2025/1",
+    "en": "K-Diasyndeseis — Issue 2025/1"
+  },
+  "summary": {
+    "gr": "Το πρώτο μας ενημερωτικό δελτίο: το νέο «σπίτι» του Δικτύου, η Ημερίδα Σταδιοδρομίας και η Βραδιά Επιβράβευσης 2025.",
+    "en": "Our first newsletter: Diktyo K's new home, Career Day, and Award Night 2025."
+  },
+  "thumb": "thumb.jpg",
+  "contentFile": "content.html",
+  "relatedEvents": [
+    "2025/2025-04-11-career-day",
+    "2025/2025-10-25-annual-award-night"
+  ],
+  "mailchimpUrl": "https://mailchi.mp/2b3a590000d4/1-358"
+}

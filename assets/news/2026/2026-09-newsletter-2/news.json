@@ -1,0 +1,20 @@
+{
+  "id": "2026-09-newsletter-2",
+  "type": "newsletter",
+  "date": "2026-09",
+  "title": {
+    "gr": "Κ-Διασυνδέσεις — Τεύχος 2026/2",
+    "en": "K-Diasyndeseis — Issue 2026/2"
+  },
+  "summary": {
+    "gr": "Η εκδήλωση για την Ψυχική και Σωματική Υγεία, οι υποτροφίες νέων πτυχιούχων, η Βραδιά Επιβράβευσης 2026 με τους «Αγγέλους του Τσιτσάνη», ο Γιώργος Μποτσίδης στην Τουλούζη και η συναυλία στο Δίον.",
+    "en": "The Mental & Physical Health event, scholarships for new graduates, Award Night 2026 with “Tsitsanis' Angels”, Giorgos Botsidis in Toulouse, and the concert at Dion."
+  },
+  "thumb": "thumb.jpg",
+  "contentFile": "content.html",
+  "relatedEvents": [
+    "2026/2026-09-19-mental-physical-health",
+    "2026/2026-10-31-annual-award-night"
+  ],
+  "mailchimpUrl": "https://mailchi.mp/c0d6696cc20b/1-623"
+}

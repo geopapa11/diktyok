@@ -827,64 +827,21 @@
             </div>
 
             <div class="news__grid">
-                <p class="news__placeholder" style="text-align: center; grid-column: 1 / -1; color: var(--color-text-light); padding: var(--space-xl) 0;">
+                <!-- News cards are inserted by JavaScript from assets/news/ -->
+                <p class="news__placeholder">
                     <span data-lang="gr">Σύντομα κοντά σας...</span>
                     <span data-lang="en">Coming soon...</span>
                 </p>
-
-                <!-- PLACEHOLDER NEWS (commented out for future use)
-                <div class="news-card reveal">
-                    <div class="news-card__img"></div>
-                    <div class="news-card__content">
-                        <span class="news-card__date">
-                            <span data-lang="gr">10 Φεβ 2026</span>
-                            <span data-lang="en">Feb 10, 2026</span>
-                        </span>
-                        <h3>
-                            <span data-lang="gr">Νέος κύκλος υποτροφιών 2026</span>
-                            <span data-lang="en">New scholarship cycle 2026</span>
-                        </h3>
-                        <p>
-                            <span data-lang="gr">Ανοίγουν οι αιτήσεις για τον νέο κύκλο υποτροφιών. Μάθε πώς να κάνεις αίτηση.</span>
-                            <span data-lang="en">Applications open for the new scholarship cycle. Learn how to apply.</span>
-                        </p>
-                    </div>
-                </div>
-                <div class="news-card reveal">
-                    <div class="news-card__img"></div>
-                    <div class="news-card__content">
-                        <span class="news-card__date">
-                            <span data-lang="gr">05 Ιαν 2026</span>
-                            <span data-lang="en">Jan 5, 2026</span>
-                        </span>
-                        <h3>
-                            <span data-lang="gr">Ενημερωτικό Δελτίο #4</span>
-                            <span data-lang="en">Newsletter #4</span>
-                        </h3>
-                        <p>
-                            <span data-lang="gr">Τα νέα του δικτύου, επιτυχίες μελών, και τι ετοιμάζουμε για το 2026.</span>
-                            <span data-lang="en">Network updates, member achievements, and what we're planning for 2026.</span>
-                        </p>
-                    </div>
-                </div>
-                <div class="news-card reveal">
-                    <div class="news-card__img"></div>
-                    <div class="news-card__content">
-                        <span class="news-card__date">
-                            <span data-lang="gr">15 Νοε 2025</span>
-                            <span data-lang="en">Nov 15, 2025</span>
-                        </span>
-                        <h3>
-                            <span data-lang="gr">Συνέντευξη: Κουφαλιώτες στο εξωτερικό</span>
-                            <span data-lang="en">Interview: Koufalians abroad</span>
-                        </h3>
-                        <p>
-                            <span data-lang="gr">Μέλη μας μιλούν για τη ζωή και τη δουλειά τους σε διαφορετικές χώρες.</span>
-                            <span data-lang="en">Our members talk about life and work in different countries.</span>
-                        </p>
-                    </div>
-                </div>
-                END PLACEHOLDER NEWS -->
+            </div>
+            <div class="news__pagination">
+                <button id="showMoreNews" class="btn btn--secondary">
+                    <span data-lang="gr">Δείτε περισσότερα</span>
+                    <span data-lang="en">Show more</span>
+                </button>
+                <button id="showLessNews" class="btn btn--secondary">
+                    <span data-lang="gr">Δείτε λιγότερα</span>
+                    <span data-lang="en">Show less</span>
+                </button>
             </div>
         </div>
     </section>
@@ -1024,7 +981,33 @@
                         <span data-lang="en">Photo Gallery</span>
                     </h3>
                     <div class="gallery__grid" id="galleryGrid"></div>
+                    <div class="gallery__more">
+                        <button type="button" id="galleryLoadMore" class="btn btn--secondary">
+                            <span data-lang="gr">Περισσότερες φωτογραφίες</span>
+                            <span data-lang="en">Load more</span>
+                        </button>
+                    </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for News Items -->
+    <div class="modal" id="newsModal">
+        <div class="modal__overlay" id="newsModalOverlay"></div>
+        <div class="modal__container" id="newsModalContainer">
+            <button class="modal__close" id="newsModalClose" aria-label="Close">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+            <div class="modal__content">
+                <div class="modal__header">
+                    <div class="modal__header-text">
+                        <span class="modal__date" id="newsModalMeta"></span>
+                        <h2 class="modal__title" id="newsModalTitle"></h2>
+                    </div>
+                </div>
+                <div class="modal__body news-content" id="newsModalBody"></div>
+                <div class="news-modal__footer" id="newsModalFooter"></div>
             </div>
         </div>
     </div>

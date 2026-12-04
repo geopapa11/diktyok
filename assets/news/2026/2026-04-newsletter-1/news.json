@@ -1,0 +1,21 @@
+{
+  "id": "2026-04-newsletter-1",
+  "type": "newsletter",
+  "date": "2026-04",
+  "title": {
+    "gr": "Κ-Διασυνδέσεις — Τεύχος 2026/1",
+    "en": "K-Diasyndeseis — Issue 2026/1"
+  },
+  "summary": {
+    "gr": "Η νέα ιστοσελίδα του Δικτύου, ο απολογισμός του ΔΣ 2024-2025, οι εκλογές της 16ης Μαΐου, η Ημερίδα Σταδιοδρομίας 2026 και η ομιλία για τη διδασκαλία Ελληνικών στην Κίνα.",
+    "en": "Diktyo K's new website, the 2024-2025 Board report, the May 16 elections, Career Day 2026 and the talk on teaching Greek in China."
+  },
+  "thumb": "thumb.jpg",
+  "contentFile": "content.html",
+  "relatedEvents": [
+    "2026/2026-05-16-annual-assembly",
+    "2026/2026-04-03-career-day",
+    "2026/2026-02-15-anastasia-gkortsila"
+  ],
+  "mailchimpUrl": "https://mailchi.mp/f1754252c271/1-807"
+}

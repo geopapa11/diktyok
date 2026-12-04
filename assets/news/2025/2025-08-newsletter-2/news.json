@@ -1,0 +1,20 @@
+{
+  "id": "2025-08-newsletter-2",
+  "type": "newsletter",
+  "date": "2025-08",
+  "title": {
+    "gr": "Κ-Διασυνδέσεις — Τεύχος 2025/2",
+    "en": "K-Diasyndeseis — Issue 2025/2"
+  },
+  "summary": {
+    "gr": "Η εκδήλωση «Από τον τόπο σου στην Ευρώπη», η Ανδριάνα Μπάμπαλη και οι TALES FROM THE BOX στη Βραδιά Επιβράβευσης 2025, και οι αιτήσεις για υποτροφίες νέων πτυχιούχων.",
+    "en": "The “From Your Hometown to Europe” event, Andriana Babali and TALES FROM THE BOX at Award Night 2025, and scholarship applications for new graduates."
+  },
+  "thumb": "thumb.jpg",
+  "contentFile": "content.html",
+  "relatedEvents": [
+    "2025/2025-09-28-envision-dare-be-present",
+    "2025/2025-10-25-annual-award-night"
+  ],
+  "mailchimpUrl": "https://mailchi.mp/65e3804316a2/1-400"
+}
