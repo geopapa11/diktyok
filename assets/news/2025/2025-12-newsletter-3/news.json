@@ -1,0 +1,20 @@
+{
+  "id": "2025-12-newsletter-3",
+  "type": "newsletter",
+  "date": "2025-12",
+  "title": {
+    "gr": "Κ-Διασυνδέσεις — Τεύχος 2025/3",
+    "en": "K-Diasyndeseis — Issue 2025/3"
+  },
+  "summary": {
+    "gr": "Πρόσκληση στη Χριστουγεννιάτικη Γιορτή στις 30 Δεκεμβρίου, οι υπότροφοι, η μουσική και οι χορηγοί της Βραδιάς Επιβράβευσης 2025.",
+    "en": "An invitation to our Holiday Meet & Greet on December 30, plus the scholarship recipients, music and sponsors of Award Night 2025."
+  },
+  "thumb": "thumb.jpg",
+  "contentFile": "content.html",
+  "relatedEvents": [
+    "2025/2025-12-30-holiday-mixer",
+    "2025/2025-10-25-annual-award-night"
+  ],
+  "mailchimpUrl": "https://mailchi.mp/993eccdc7c53/1-455"
+}

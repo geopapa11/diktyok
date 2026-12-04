@@ -1690,7 +1690,7 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
     margin: 0.3rem 0 var(--space-sm) var(--space-md);
 }
 
-/* Each section starts below a floated image; lists keep their bullets clear of it */
+/* Each section and photo grid starts below a floated image; lists keep their bullets clear of it */
 .news-content h3 {
     clear: both;
 }
@@ -1747,6 +1747,7 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
 }
 
 .news-content__photos {
+    clear: both;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: var(--space-sm);
