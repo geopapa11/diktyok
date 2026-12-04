@@ -1682,6 +1682,32 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
     cursor: zoom-in;
 }
 
+/* Smaller image on the right with the text wrapping around it */
+.news-content img.news-content__float {
+    float: right;
+    width: 40%;
+    max-width: 280px;
+    margin: 0.3rem 0 var(--space-sm) var(--space-md);
+}
+
+/* Each section starts below a floated image; lists keep their bullets clear of it */
+.news-content h3 {
+    clear: both;
+}
+
+.news-content ul {
+    display: flow-root;
+}
+
+@media (max-width: 480px) {
+    .news-content img.news-content__float {
+        float: none;
+        width: 100%;
+        max-width: none;
+        margin: var(--space-md) 0;
+    }
+}
+
 .news-content img.news-content__banner {
     margin-top: 0;
     border-radius: 8px;

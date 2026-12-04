@@ -79,7 +79,7 @@ assets/news/
 - Clicking a card opens `#newsModal`, which shows the full `content.html` in the current language.
 - Relative `src`/`href` in `content.html` (e.g. `images/office.jpg`) are resolved against the item folder automatically.
 - Links like `#some-id` scroll inside the modal if the id is in the content; otherwise, if a page section has that id (e.g. `#members`), the modal closes and the page scrolls there. Ids must be unique across both languages (e.g. suffix `-gr` / `-en`).
-- Images in the content open in the lightbox; `img.news-content__banner` is styled as a masthead, and `.news-content__photos` is a photo grid.
+- Images in the content open in the lightbox; `img.news-content__banner` is styled as a masthead, `.news-content__photos` is a photo grid, and `img.news-content__float` is a smaller image on the right with the text wrapping around it (full width on phones).
 - **Adding a news item:** create the folder with `news.json` + `content.html` (+ `thumb.jpg`, `images/`), then add its path to `assets/news/index.json`. Resize photos for the web (≈1600px wide) before adding them.
 
 ### Contact Form
