@@ -1,0 +1,18 @@
+{
+  "id": "2026-05-assembly-invitation",
+  "type": "announcement",
+  "date": "2026-05",
+  "title": {
+    "gr": "Πρόσκληση στην Εκλογοαπολογιστική Γενική Συνέλευση",
+    "en": "Invitation to the Annual General Assembly and Board Elections"
+  },
+  "summary": {
+    "gr": "Σάββατο 16 Μαΐου 2026, στην αίθουσα Δημοτικού Συμβουλίου στα Κουφάλια, με εισήγηση από την ψυχολόγο κα Ισιδώρα Μάντζιου.",
+    "en": "Saturday, May 16, 2026, at the Town Council Chamber in Koufalia, with a talk by psychologist Isidora Mantziou."
+  },
+  "thumb": "thumb/thumb.jpg",
+  "contentFile": "content.html",
+  "relatedEvents": [
+    "2026/2026-05-16-annual-assembly"
+  ]
+}

@@ -22,8 +22,8 @@ Content is toggled via CSS, not routing. Both languages live in the same HTML us
 ### File Structure
 - `index.html` — Single-page app with all sections (nav, hero, about, members, scholarships, mentoring, events, news, FAQ, contact, footer)
 - `css/style.css` — All styles; uses CSS custom properties (`:root` variables) for theming
-- `js/main.js` — All JS: language toggle, mobile nav, scroll effects (IntersectionObserver), FAQ accordion, tabs, contact form, 3D globe, events loading (see Events Data System below)
-- `assets/` — Logo, seal image, bylaws PDF, events data (`assets/events/`)
+- `js/main.js` — All JS: language toggle, mobile nav, scroll effects (IntersectionObserver), FAQ accordion, tabs, contact form, 3D globe, events loading (see Events Data System below), news loading (see News Data System below)
+- `assets/` — Logo, seal image, bylaws PDF, events data (`assets/events/`), news data (`assets/news/`)
 - `netlify.toml` — Netlify config with SPA redirect rule
 
 ### CSS Design System
@@ -60,6 +60,30 @@ assets/events/
 - JS in `js/main.js` fetches `index.json`, then each event's `event.json` and `description.html`, assembles event objects, sorts by `date` (descending), and splits into upcoming/past for rendering.
 - **Local dev caveat:** `fetch()` on these local JSON/HTML files fails under `file://` (CORS). Use a local server (see Development section below) when testing events locally.
 - **Adding a new event:** create the folder, add `event.json` + `description.html` (+ `gallery/`/`thumb/` if photos are ready), then add its path to `assets/events/index.json`.
+### News Data System
+News items work like events: one folder per item under `assets/news/{year}/{item-id}/`, listed in `assets/news/index.json`, loaded with `fetch()` in `js/main.js`. Design decisions are recorded in `DECISIONS.md`.
+
+```
+assets/news/
+├── index.json                          ← list of all news item paths (update by hand)
+└── 2025/
+    └── 2025-07-newsletter-1/
+        ├── news.json                   ← metadata (see below)
+        ├── content.html                ← full content, <div data-lang="gr"> + <div data-lang="en">
+        ├── thumb/                      ← card image (optional)
+        └── images/                     ← photos used inside content.html (optional)
+```
+
+**`news.json` fields:** `id`, `type` (`"newsletter"` or `"announcement"`; shown as a badge), `date` (`YYYY-MM`, or `YYYY-MM-DD` if the day matters), `title` {gr, en}, `summary` {gr, en} (1–2 lines for the card), `thumb` (optional), `contentFile` (usually `"content.html"`), `relatedEvents` (optional array of event paths as in `assets/events/index.json`, shown as buttons that open the event modal), `mailchimpUrl` (optional link to the original newsletter).
+
+**Key points:**
+- Cards are sorted newest first and shown 3 at a time with Show more / Show less.
+- Clicking a card opens `#newsModal`, which shows the full `content.html` in the current language.
+- Relative `src`/`href` in `content.html` (e.g. `images/office.jpg`) are resolved against the item folder automatically.
+- Links like `#some-id` scroll inside the modal if the id is in the content; otherwise, if a page section has that id (e.g. `#members`), the modal closes and the page scrolls there. Ids must be unique across both languages (e.g. suffix `-gr` / `-en`).
+- Images in the content open in the lightbox; `img.news-content__banner` is styled as a masthead, and `.news-content__photos` is a photo grid.
+- **Adding a news item:** create the folder with `news.json` + `content.html` (+ `thumb/`, `images/`), then add its path to `assets/news/index.json`. Resize photos for the web (≈1600px wide) before adding them.
+
 ### Contact Form
 Uses Netlify Forms (`data-netlify="true"`) with honeypot field (`bot-field`) for spam protection. Submissions go to `diktyok@gmail.com`.
 

@@ -530,11 +530,14 @@
     const modalHeaderImg = document.getElementById('modalHeaderImg');
 
     function openModal(card) {
+        openEventModal(card.dataset.eventId);
+    }
+
+    // Also used by the News section to open a related event
+    function openEventModal(eventId) {
         // Reset scroll position to top
         modalContainer.scrollTop = 0;
 
-        // Get event ID from data attribute
-        const eventId = card.dataset.eventId;
         const event = allEvents.find(e => e.id === eventId);
 
         if (!event) {
@@ -711,6 +714,332 @@
     }
 
     // ==========================================
+    // News - Load and render dynamically
+    // ==========================================
+    // Data lives in assets/news/{year}/{item-id}/ (news.json + content.html),
+    // listed in assets/news/index.json. Same pattern as the Events system.
+
+    const newsContainer = document.querySelector('.news__grid');
+    const showMoreNewsBtn = document.getElementById('showMoreNews');
+    const showLessNewsBtn = document.getElementById('showLessNews');
+    const newsModal = document.getElementById('newsModal');
+    const newsModalContainer = document.getElementById('newsModalContainer');
+    const newsModalMeta = document.getElementById('newsModalMeta');
+    const newsModalTitle = document.getElementById('newsModalTitle');
+    const newsModalBody = document.getElementById('newsModalBody');
+    const newsModalFooter = document.getElementById('newsModalFooter');
+
+    const INITIAL_NEWS_COUNT = 3;
+    const NEWS_PER_LOAD = 3;
+    let allNews = [];
+    let visibleNewsCount = INITIAL_NEWS_COUNT;
+    let openNewsId = null;
+
+    const monthNamesFull = {
+        gr: ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος',
+             'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'],
+        en: ['January', 'February', 'March', 'April', 'May', 'June',
+             'July', 'August', 'September', 'October', 'November', 'December']
+    };
+
+    const newsTypeLabels = {
+        newsletter: { gr: 'Ενημερωτικό Δελτίο', en: 'Newsletter' },
+        announcement: { gr: 'Ανακοίνωση', en: 'Announcement' }
+    };
+
+    // "2025-07" → "Ιούλιος 2025" / "July 2025"; "2025-07-15" → "15 Ιουλ 2025" / "15 Jul 2025"
+    function formatNewsDate(dateStr, lang) {
+        const [year, month, day] = String(dateStr).split('-').map(Number);
+        if (!year || !month) return String(dateStr || '');
+        if (!day) return `${monthNamesFull[lang][month - 1]} ${year}`;
+        return `${day} ${monthNames[lang][month - 1]} ${year}`;
+    }
+
+    function newsDateHTML(item) {
+        return `
+            <span data-lang="gr">${formatNewsDate(item.date, 'gr')}</span>
+            <span data-lang="en">${formatNewsDate(item.date, 'en')}</span>
+        `;
+    }
+
+    function newsTypeHTML(item) {
+        const label = newsTypeLabels[item.type];
+        if (!label) return '';
+        return `
+            <span class="news-card__type news-card__type--${item.type}">
+                <span data-lang="gr">${label.gr}</span>
+                <span data-lang="en">${label.en}</span>
+            </span>
+        `;
+    }
+
+    function renderNewsCard(item) {
+        const thumbHtml = item.thumb
+            ? `<img class="news-card__img" src="${encodeURI(`assets/news/${item.path}/${item.thumb}`)}" alt="" loading="lazy">`
+            : `<div class="news-card__img news-card__img--empty"></div>`;
+
+        return `
+            <article class="news-card reveal" data-news-id="${item.id}" tabindex="0" role="button">
+                ${thumbHtml}
+                <div class="news-card__content">
+                    <div class="news-card__meta">
+                        ${newsTypeHTML(item)}
+                        <span class="news-card__date">${newsDateHTML(item)}</span>
+                    </div>
+                    <h3>
+                        <span data-lang="gr">${item.title.gr}</span>
+                        <span data-lang="en">${item.title.en}</span>
+                    </h3>
+                    ${item.summary ? `
+                    <p>
+                        <span data-lang="gr">${item.summary.gr}</span>
+                        <span data-lang="en">${item.summary.en}</span>
+                    </p>` : ''}
+                    <div class="event-card__more">
+                        <span data-lang="gr">Διαβάστε περισσότερα</span>
+                        <span data-lang="en">Read more</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </div>
+                </div>
+            </article>
+        `;
+    }
+
+    function renderVisibleNews() {
+        newsContainer.innerHTML = allNews
+            .slice(0, visibleNewsCount)
+            .map(renderNewsCard)
+            .join('');
+
+        newsContainer.querySelectorAll('.news-card').forEach(card => revealObserver.observe(card));
+
+        const total = allNews.length;
+        showMoreNewsBtn.style.display = visibleNewsCount < total ? 'flex' : 'none';
+        showLessNewsBtn.style.display =
+            total > INITIAL_NEWS_COUNT && visibleNewsCount > INITIAL_NEWS_COUNT ? 'flex' : 'none';
+    }
+
+    async function loadNews() {
+        try {
+            const indexResponse = await fetch('assets/news/index.json');
+            if (!indexResponse.ok) {
+                console.error('Failed to load news index:', indexResponse.status);
+                return;
+            }
+            const newsPaths = await indexResponse.json();
+
+            const results = await Promise.all(newsPaths.map(async (path) => {
+                try {
+                    const response = await fetch(`assets/news/${path}/news.json`);
+                    if (!response.ok) {
+                        console.error(`Failed to load news item at ${path}:`, response.status);
+                        return null;
+                    }
+                    const data = await response.json();
+                    return { ...data, path, contentHtml: null };
+                } catch (error) {
+                    console.error(`Error loading news item ${path}:`, error);
+                    return null;
+                }
+            }));
+
+            allNews = results.filter(Boolean);
+            if (allNews.length === 0) return; // keep the "Coming soon" placeholder
+
+            // Newest first. Dates are "YYYY-MM" or "YYYY-MM-DD", so string order works.
+            allNews.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+            visibleNewsCount = INITIAL_NEWS_COUNT;
+            renderVisibleNews();
+        } catch (error) {
+            console.error('Failed to load news:', error);
+        }
+    }
+
+    // Make relative src/href in a news item's content point into its folder
+    function resolveNewsPaths(root, basePath) {
+        const isRelative = (url) => url && !/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(url);
+        root.querySelectorAll('img[src]').forEach(img => {
+            const src = img.getAttribute('src');
+            if (isRelative(src)) img.setAttribute('src', encodeURI(`${basePath}/`) + src);
+        });
+        root.querySelectorAll('a[href]').forEach(a => {
+            const href = a.getAttribute('href');
+            if (isRelative(href)) a.setAttribute('href', encodeURI(`${basePath}/`) + href);
+        });
+    }
+
+    function renderNewsFooter(item) {
+        const related = (item.relatedEvents || [])
+            .map(path => allEvents.find(e => e.path === path))
+            .filter(Boolean);
+
+        let html = '';
+
+        if (related.length > 0) {
+            html += `
+                <div class="news-modal__related">
+                    <h4>
+                        <span data-lang="gr">${related.length > 1 ? 'Σχετικές εκδηλώσεις' : 'Σχετική εκδήλωση'}</span>
+                        <span data-lang="en">${related.length > 1 ? 'Related events' : 'Related event'}</span>
+                    </h4>
+                    <div class="news-modal__related-list">
+                        ${related.map(event => `
+                            <button type="button" class="btn btn--outline btn--small" data-related-event="${event.id}">
+                                <span data-lang="gr">${event.title.gr}</span>
+                                <span data-lang="en">${event.title.en}</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        if (item.mailchimpUrl) {
+            html += `
+                <a href="${item.mailchimpUrl}" target="_blank" rel="noopener" class="news-modal__original">
+                    <span data-lang="gr">Δείτε το πρωτότυπο ενημερωτικό δελτίο</span>
+                    <span data-lang="en">View the original newsletter (in Greek)</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
+                </a>
+            `;
+        }
+
+        newsModalFooter.innerHTML = html;
+        newsModalFooter.style.display = html ? 'block' : 'none';
+    }
+
+    async function openNewsModal(newsId) {
+        const item = allNews.find(n => n.id === newsId);
+        if (!item) return;
+
+        openNewsId = item.id;
+        newsModalContainer.scrollTop = 0;
+        newsModalMeta.innerHTML = `
+            <span data-lang="gr">${newsTypeLabels[item.type] ? newsTypeLabels[item.type].gr + ' · ' : ''}${formatNewsDate(item.date, 'gr')}</span>
+            <span data-lang="en">${newsTypeLabels[item.type] ? newsTypeLabels[item.type].en + ' · ' : ''}${formatNewsDate(item.date, 'en')}</span>
+        `;
+        newsModalTitle.innerHTML = `
+            <span data-lang="gr">${item.title.gr}</span>
+            <span data-lang="en">${item.title.en}</span>
+        `;
+        newsModalBody.innerHTML = `
+            <p>
+                <span data-lang="gr">Φόρτωση...</span>
+                <span data-lang="en">Loading...</span>
+            </p>
+        `;
+        renderNewsFooter(item);
+
+        newsModal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+
+        if (item.contentHtml === null && item.contentFile) {
+            try {
+                const response = await fetch(`assets/news/${item.path}/${item.contentFile}`);
+                if (!response.ok) throw new Error(response.status);
+                const template = document.createElement('template');
+                template.innerHTML = await response.text();
+                resolveNewsPaths(template.content, `assets/news/${item.path}`);
+                const wrapper = document.createElement('div');
+                wrapper.appendChild(template.content);
+                item.contentHtml = wrapper.innerHTML;
+            } catch (error) {
+                console.error(`Failed to load content for ${item.id}:`, error);
+                item.contentHtml = '';
+            }
+        }
+
+        // Only render if this item is still the one being shown
+        if (newsModal.classList.contains('open') && openNewsId === item.id) {
+            newsModalBody.innerHTML = item.contentHtml || '';
+        }
+    }
+
+    function closeNewsModal() {
+        openNewsId = null;
+        newsModal.classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    function scrollToSection(target) {
+        const offset = nav.offsetHeight + 20;
+        const top = target.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top, behavior: 'smooth' });
+    }
+
+    if (newsContainer && newsModal) {
+        newsContainer.addEventListener('click', (e) => {
+            const card = e.target.closest('.news-card');
+            if (card) openNewsModal(card.dataset.newsId);
+        });
+
+        newsContainer.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const card = e.target.closest('.news-card');
+            if (card) {
+                e.preventDefault();
+                openNewsModal(card.dataset.newsId);
+            }
+        });
+
+        showMoreNewsBtn.addEventListener('click', () => {
+            visibleNewsCount = Math.min(visibleNewsCount + NEWS_PER_LOAD, allNews.length);
+            renderVisibleNews();
+        });
+
+        showLessNewsBtn.addEventListener('click', () => {
+            visibleNewsCount = INITIAL_NEWS_COUNT;
+            renderVisibleNews();
+            scrollToSection(document.getElementById('news'));
+        });
+
+        document.getElementById('newsModalClose').addEventListener('click', closeNewsModal);
+        document.getElementById('newsModalOverlay').addEventListener('click', closeNewsModal);
+
+        // Related event → swap the news modal for that event's modal
+        newsModalFooter.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-related-event]');
+            if (!btn) return;
+            closeNewsModal();
+            openEventModal(btn.dataset.relatedEvent);
+        });
+
+        newsModalBody.addEventListener('click', (e) => {
+            // Click on a photo → open it in the lightbox with the item's other photos
+            const img = e.target.closest('img');
+            if (img) {
+                const images = Array.from(newsModalBody.querySelectorAll('img'))
+                    .filter(i => i.offsetParent !== null); // only the visible language
+                currentGalleryImages = images.map(i => i.src);
+                openLightbox(Math.max(0, images.indexOf(img)));
+                return;
+            }
+
+            // In-page links: "#id" inside the item scrolls the modal,
+            // "#section" on the page closes the modal and scrolls the page
+            const link = e.target.closest('a[href^="#"]');
+            if (!link) return;
+            e.preventDefault();
+            const id = decodeURIComponent(link.getAttribute('href').slice(1));
+            if (!id) return;
+            const inModal = newsModalBody.querySelector(`#${CSS.escape(id)}`);
+            if (inModal) {
+                inModal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+            }
+            const section = document.getElementById(id);
+            if (section) {
+                closeNewsModal();
+                scrollToSection(section);
+            }
+        });
+
+        loadNews();
+    }
+
+    // ==========================================
     // Lightbox
     // ==========================================
 
@@ -813,6 +1142,8 @@
             if (e.key === 'ArrowLeft') showPrev();
         } else if (eventModal.classList.contains('open')) {
             if (e.key === 'Escape') closeModal();
+        } else if (newsModal.classList.contains('open')) {
+            if (e.key === 'Escape') closeNewsModal();
         }
     });
 
