@@ -523,6 +523,10 @@
     const modalBody = document.getElementById('modalBody');
     const modalGallery = document.getElementById('modalGallery');
     const galleryGrid = document.getElementById('galleryGrid');
+    const galleryLoadMore = document.getElementById('galleryLoadMore');
+    const galleryLoadMoreWrap = galleryLoadMore.parentElement;
+    const GALLERY_BATCH_SIZE = 9;
+    let galleryRenderedCount = 0;
     const modalHeaderImg = document.getElementById('modalHeaderImg');
 
     function openModal(card) {
@@ -643,14 +647,22 @@
         }
 
         const galleryPath = `assets/events/${event.path}/`;
-        let foundAny = false;
 
         galleryGrid.innerHTML = '';
-        currentGalleryImages = [];
+        // Keep the full list so the lightbox can navigate all photos,
+        // even those not yet rendered in the grid.
+        currentGalleryImages = event.gallery.map(imgPath => encodeURI(`${galleryPath}${imgPath}`));
+        galleryRenderedCount = 0;
 
-        event.gallery.forEach((imgPath, index) => {
-            const imgSrc = encodeURI(`${galleryPath}${imgPath}`);
-            currentGalleryImages.push(imgSrc);
+        renderNextGalleryBatch();
+        modalGallery.style.display = 'block';
+    }
+
+    function renderNextGalleryBatch() {
+        const end = Math.min(galleryRenderedCount + GALLERY_BATCH_SIZE, currentGalleryImages.length);
+
+        for (let index = galleryRenderedCount; index < end; index++) {
+            const imgSrc = currentGalleryImages[index];
 
             const item = document.createElement('div');
             item.className = 'gallery__item gallery__item--loading';
@@ -673,11 +685,13 @@
             item.addEventListener('click', () => openLightbox(index));
 
             galleryGrid.appendChild(item);
-            foundAny = true;
-        });
+        }
 
-        modalGallery.style.display = foundAny ? 'block' : 'none';
+        galleryRenderedCount = end;
+        galleryLoadMoreWrap.hidden = galleryRenderedCount >= currentGalleryImages.length;
     }
+
+    galleryLoadMore.addEventListener('click', renderNextGalleryBatch);
 
     function closeModal() {
         eventModal.classList.remove('open');

@@ -1372,6 +1372,16 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
     transform: scale(1.08);
 }
 
+.gallery__more {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-md);
+}
+
+.gallery__more[hidden] {
+    display: none;
+}
+
 /* ============================================
    Lightbox
    ============================================ */
