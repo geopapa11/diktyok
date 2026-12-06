@@ -24,6 +24,7 @@
         const newsContent = document.querySelector('.news-content');
         if (newsContent) stopVideos(newsContent);
         document.body.classList.toggle('lang-en', lang === 'en');
+        document.documentElement.lang = lang === 'en' ? 'en' : 'el';
         langButtons.forEach(btn => {
             btn.classList.toggle('active', btn.dataset.langBtn === lang);
         });
@@ -64,13 +65,18 @@
         document.body.style.overflow = navLinks.classList.contains('open') ? 'hidden' : '';
     });
 
-    // Close menu on link click
+    function closeMenu() {
+        hamburger.classList.remove('active');
+        navLinks.classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    // Close menu on link click (the logo stays clickable above the open menu too)
     navLinks.querySelectorAll('.nav__link').forEach(link => {
-        link.addEventListener('click', () => {
-            hamburger.classList.remove('active');
-            navLinks.classList.remove('open');
-            document.body.style.overflow = '';
-        });
+        link.addEventListener('click', closeMenu);
+    });
+    document.querySelector('.nav__logo').addEventListener('click', () => {
+        if (navLinks.classList.contains('open')) closeMenu();
     });
 
     // ==========================================
@@ -206,9 +212,16 @@
         return document.body.classList.contains('lang-en') ? 'en' : 'gr';
     }
 
+    // "YYYY-MM-DD" → Date at local midnight. new Date("YYYY-MM-DD") would be UTC midnight,
+    // which shows the previous day for visitors west of Greenwich (e.g. the Americas).
+    function parseEventDate(str) {
+        const [y, m, d] = String(str).split('-').map(Number);
+        return new Date(y, m - 1, d);
+    }
+
     // Helper to create date display HTML
     function createDateHTML(event) {
-        const date = new Date(event.date);
+        const date = parseEventDate(event.date);
         const day = date.getDate();
         const monthIndex = date.getMonth();
         const year = date.getFullYear();
@@ -250,22 +263,17 @@
             <a href="${event.onlineLink}" target="_blank" rel="noopener" class="event-card__location event-card__online-link">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
                 <span data-lang="gr">Παρακολουθήστε και διαδικτυακά</span>
-                <span data-lang="en">Οnline access available</span>
+                <span data-lang="en">Online access available</span>
             </a>
         `;
     }
 
     // Helper to determine if event is upcoming
     function isUpcoming(event) {
-        const eventDate = new Date(event.date);
+        const eventDate = parseEventDate(event.date);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         return eventDate >= today;
-    }
-
-    // Get the year display value for an event (used for filtering)
-    function getEventYearDisplay(event) {
-        return isUpcoming(event) ? 'upcoming' : String(event.year);
     }
 
     // Get filtered events based on current filter
@@ -273,8 +281,8 @@
         return allEvents.filter(event => {
             if (filter === 'all') return true;
             if (filter === 'upcoming') return isUpcoming(event);
-            // For year filters, match against the year display value
-            return getEventYearDisplay(event) === filter;
+            // Year filters include that year's upcoming events too
+            return String(event.year) === filter;
         });
     }
 
@@ -369,7 +377,7 @@
                     ${createLocationHTML(event)}
                     ${createOnlineLinkHTML(event)}
                     ${descHtml}
-                    <div class="event-card__more">
+                    <div class="event-card__more" tabindex="0" role="button">
                         <span data-lang="gr">Διαβάστε περισσότερα</span>
                         <span data-lang="en">Read more</span>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -435,7 +443,7 @@
                 });
 
             // Sort by date descending (most recent first)
-            events.sort((a, b) => new Date(b.date) - new Date(a.date));
+            events.sort((a, b) => parseEventDate(b.date) - parseEventDate(a.date));
 
             allEvents = events;
             currentFilter = 'all';
@@ -477,6 +485,16 @@
                     openModal(card);
                 }
             }
+        });
+
+        // Keyboard: Enter / Space on "Read more" opens the event
+        eventsContainer.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const moreBtn = e.target.closest('.event-card__more');
+            if (!moreBtn) return;
+            e.preventDefault();
+            const card = moreBtn.closest('.event-card');
+            if (card) openModal(card);
         });
 
         // Show More button
@@ -527,9 +545,20 @@
     const GALLERY_BATCH_SIZE = 9;
     let galleryRenderedCount = 0;
     const modalHeaderImg = document.getElementById('modalHeaderImg');
+    let openEventId = null;        // id of the event shown in the modal (null when closed)
+    let eventModalTrigger = null;  // element to give focus back to when the modal closes
 
     function openModal(card) {
         openEventModal(card.dataset.eventId);
+    }
+
+    // Enter / Space on an element with role="button" (gallery photos, card image)
+    function onKeyActivate(el, handler) {
+        el.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            handler();
+        });
     }
 
     // Also used by the News section to open a related event
@@ -544,8 +573,10 @@
             return;
         }
 
+        openEventId = event.id;
+
         // Create date HTML
-        const date = new Date(event.date);
+        const date = parseEventDate(event.date);
         const day = date.getDate();
         const monthIndex = date.getMonth();
         const year = date.getFullYear();
@@ -581,18 +612,22 @@
                 return;
             }
 
+            // The visitor may have closed this event or opened another one while the file was
+            // downloading; only show the content if this event is still the one in the modal.
+            const stillOpen = () => openEventId === event.id;
+
             try {
                 const contentResponse = await fetch(`assets/events/${event.path}/${event.contentFile}`);
                 if (contentResponse.ok) {
                     event.contentHtml = await contentResponse.text();
-                    modalBody.innerHTML = event.contentHtml;
+                    if (stillOpen()) modalBody.innerHTML = event.contentHtml;
                 } else {
                     console.error(`Failed to load content for ${event.id}:`, contentResponse.status);
-                    modalBody.innerHTML = '';
+                    if (stillOpen()) modalBody.innerHTML = '';
                 }
             } catch (error) {
                 console.error(`Error loading content for ${event.id}:`, error);
-                modalBody.innerHTML = '';
+                if (stillOpen()) modalBody.innerHTML = '';
             }
         }
 
@@ -606,15 +641,14 @@
             thumbImg.src = encodeURI(thumbPath);
             thumbImg.alt = 'Event thumbnail';
             thumbImg.style.cursor = 'pointer';
+            thumbImg.tabIndex = 0;
+            thumbImg.setAttribute('role', 'button');
 
-            // Allow clicking thumbnail to open in lightbox
-            thumbImg.addEventListener('click', () => {
-                const prevGallery = [...currentGalleryImages];
-                currentGalleryImages = [encodeURI(thumbPath)];
-                openLightbox(0);
-                // Restore gallery when lightbox closes (handled by listener)
-                lightbox.addEventListener('click', () => { currentGalleryImages = prevGallery; }, { once: true });
-            });
+            // Clicking the thumbnail opens it on its own in the lightbox
+            // (with its own one-image list, so the gallery's list is left untouched)
+            const openThumb = () => openLightbox(0, [encodeURI(thumbPath)]);
+            thumbImg.addEventListener('click', openThumb);
+            onKeyActivate(thumbImg, openThumb);
 
             modalHeaderImg.appendChild(thumbImg);
             modalHeaderImg.style.display = 'block';
@@ -627,6 +661,10 @@
 
         eventModal.classList.add('open');
         document.body.style.overflow = 'hidden';
+
+        // Move keyboard focus into the modal (and give it back on close)
+        eventModalTrigger = document.activeElement;
+        modalClose.focus({ preventScroll: true });
     }
 
     // Helper to set object-position for portrait images
@@ -684,7 +722,11 @@
 
             item.appendChild(img);
 
-            item.addEventListener('click', () => openLightbox(index));
+            item.tabIndex = 0;
+            item.setAttribute('role', 'button');
+            const openPhoto = () => openLightbox(index, currentGalleryImages);
+            item.addEventListener('click', openPhoto);
+            onKeyActivate(item, openPhoto);
 
             galleryGrid.appendChild(item);
         }
@@ -696,8 +738,13 @@
     galleryLoadMore.addEventListener('click', renderNextGalleryBatch);
 
     function closeModal() {
+        openEventId = null;
         eventModal.classList.remove('open');
         document.body.style.overflow = '';
+        if (eventModalTrigger && document.contains(eventModalTrigger)) {
+            eventModalTrigger.focus({ preventScroll: true });
+        }
+        eventModalTrigger = null;
     }
 
     modalClose.addEventListener('click', closeModal);
@@ -1024,8 +1071,7 @@
             if (img) {
                 const images = Array.from(newsModalBody.querySelectorAll('img:not(.video-cover img)'))
                     .filter(i => i.offsetParent !== null); // only the visible language
-                currentGalleryImages = images.map(i => i.src);
-                openLightbox(Math.max(0, images.indexOf(img)));
+                openLightbox(Math.max(0, images.indexOf(img)), images.map(i => i.src));
                 return;
             }
 
@@ -1061,16 +1107,18 @@
     const lightboxPrev = document.getElementById('lightboxPrev');
     const lightboxNext = document.getElementById('lightboxNext');
     const lightboxSpinner = document.getElementById('lightboxSpinner');
-    let currentGalleryImages = [];
+    let currentGalleryImages = []; // photos of the event shown in the event modal
+    let lightboxImages = [];       // photos the lightbox is currently stepping through
     let currentImageIndex = 0;
+    let lightboxClearTimer = null;
 
     // Helper to preload adjacent images
     function preloadAdjacentImages() {
-        if (currentGalleryImages.length <= 1) return;
-        const prevIndex = (currentImageIndex - 1 + currentGalleryImages.length) % currentGalleryImages.length;
-        const nextIndex = (currentImageIndex + 1) % currentGalleryImages.length;
-        new Image().src = currentGalleryImages[prevIndex];
-        new Image().src = currentGalleryImages[nextIndex];
+        if (lightboxImages.length <= 1) return;
+        const prevIndex = (currentImageIndex - 1 + lightboxImages.length) % lightboxImages.length;
+        const nextIndex = (currentImageIndex + 1) % lightboxImages.length;
+        new Image().src = lightboxImages[prevIndex];
+        new Image().src = lightboxImages[nextIndex];
     }
 
     // Helper to load lightbox image with spinner
@@ -1086,8 +1134,9 @@
             return;
         }
 
-        // Remove any existing onload handler to avoid duplicates
+        // Remove any existing handlers to avoid duplicates
         lightboxImg.onload = null;
+        lightboxImg.onerror = null;
 
         lightboxImg.src = src;
 
@@ -1096,23 +1145,35 @@
             lightboxImg.classList.add('lightbox__img--loaded');
         };
 
-        if (lightboxImg.complete) {
+        // If the photo can't be loaded, stop the spinner instead of spinning forever
+        const onError = () => {
+            lightboxSpinner.style.display = 'none';
+            console.error('Could not load photo:', src);
+        };
+
+        if (lightboxImg.complete && lightboxImg.naturalWidth > 0) {
             onLoad();
         } else {
             lightboxImg.onload = onLoad;
+            lightboxImg.onerror = onError;
         }
     }
 
-    function openLightbox(index) {
+    // images: the list of photo URLs to step through; index: the one to show first
+    function openLightbox(index, images) {
+        // A close from just before must not clear the photo we are about to show
+        clearTimeout(lightboxClearTimer);
+
+        lightboxImages = images;
         currentImageIndex = index;
 
         // Show navigation only if there's more than one image
-        const hasMultiple = currentGalleryImages.length > 1;
+        const hasMultiple = lightboxImages.length > 1;
         lightboxPrev.style.display = hasMultiple ? 'flex' : 'none';
         lightboxNext.style.display = hasMultiple ? 'flex' : 'none';
 
         // Load the image with spinner
-        loadLightboxImage(currentGalleryImages[currentImageIndex]);
+        loadLightboxImage(lightboxImages[currentImageIndex]);
 
         // Preload adjacent images
         preloadAdjacentImages();
@@ -1123,21 +1184,24 @@
     function closeLightbox() {
         lightbox.classList.remove('open');
         lightboxSpinner.style.display = 'none';
-        setTimeout(() => {
+        clearTimeout(lightboxClearTimer);
+        lightboxClearTimer = setTimeout(() => {
+            lightboxImg.onload = null;
+            lightboxImg.onerror = null;
             lightboxImg.src = '';
             lightboxImg.classList.remove('lightbox__img--loaded');
         }, 300);
     }
 
     function showNext() {
-        currentImageIndex = (currentImageIndex + 1) % currentGalleryImages.length;
-        loadLightboxImage(currentGalleryImages[currentImageIndex]);
+        currentImageIndex = (currentImageIndex + 1) % lightboxImages.length;
+        loadLightboxImage(lightboxImages[currentImageIndex]);
         preloadAdjacentImages();
     }
 
     function showPrev() {
-        currentImageIndex = (currentImageIndex - 1 + currentGalleryImages.length) % currentGalleryImages.length;
-        loadLightboxImage(currentGalleryImages[currentImageIndex]);
+        currentImageIndex = (currentImageIndex - 1 + lightboxImages.length) % lightboxImages.length;
+        loadLightboxImage(lightboxImages[currentImageIndex]);
         preloadAdjacentImages();
     }
 
@@ -1160,6 +1224,13 @@
     });
 
     // ==========================================
+    // Footer year
+    // ==========================================
+
+    const footerYear = document.getElementById('footerYear');
+    if (footerYear) footerYear.textContent = new Date().getFullYear();
+
+    // ==========================================
     // Contact form (basic)
     // ==========================================
 
@@ -1171,15 +1242,10 @@
         const originalHTML = btn.innerHTML;
         const formData = new FormData(contactForm);
 
-        // Disable button while submitting
+        // Disable button while submitting.
+        // The labels need no inline styles: the CSS language switch shows the right span.
         btn.disabled = true;
         btn.innerHTML = '<span data-lang="gr">Αποστολή...</span><span data-lang="en">Sending...</span>';
-        if (document.body.classList.contains('lang-en')) {
-            btn.querySelector('[data-lang="gr"]').style.display = 'none';
-        } else {
-            const en = btn.querySelector('[data-lang="en"]');
-            if (en) en.style.display = 'none';
-        }
 
         fetch('/', {
             method: 'POST',
@@ -1189,12 +1255,6 @@
         .then(response => {
             if (response.ok) {
                 btn.innerHTML = '<span data-lang="gr">Εστάλη!</span><span data-lang="en">Sent!</span>';
-                if (document.body.classList.contains('lang-en')) {
-                    btn.querySelector('[data-lang="gr"]').style.display = 'none';
-                } else {
-                    const en = btn.querySelector('[data-lang="en"]');
-                    if (en) en.style.display = 'none';
-                }
                 btn.style.background = '#4CAF50';
                 btn.style.borderColor = '#4CAF50';
                 contactForm.reset();
@@ -1204,12 +1264,6 @@
         })
         .catch(() => {
             btn.innerHTML = '<span data-lang="gr">Σφάλμα — Δοκιμάστε ξανά</span><span data-lang="en">Error — Try again</span>';
-            if (document.body.classList.contains('lang-en')) {
-                btn.querySelector('[data-lang="gr"]').style.display = 'none';
-            } else {
-                const en = btn.querySelector('[data-lang="en"]');
-                if (en) en.style.display = 'none';
-            }
             btn.style.background = '#e74c3c';
             btn.style.borderColor = '#e74c3c';
         })
@@ -1219,11 +1273,6 @@
                 btn.style.background = '';
                 btn.style.borderColor = '';
                 btn.disabled = false;
-                // Re-apply language
-                if (document.body.classList.contains('lang-en')) {
-                    btn.querySelectorAll('[data-lang="gr"]').forEach(el => el.style.display = 'none');
-                    btn.querySelectorAll('[data-lang="en"]').forEach(el => el.style.display = 'inline');
-                }
             }, 3000);
         });
     });
@@ -1272,83 +1321,102 @@
     // ==========================================
 
     const globeContainer = document.getElementById('globe-container');
-    if (globeContainer && typeof Globe !== 'undefined') {
-        // Member locations: Koufalia + cities where members live
-        const locations = [
-            { name: 'Koufalia', lat: 40.78, lng: 22.57, isHome: true },
-            { name: 'Athens', lat: 37.98, lng: 23.73 },
-            { name: 'Thessaloniki', lat: 40.63, lng: 22.94 },
-            { name: 'New York', lat: 40.71, lng: -74.01 },
-            { name: 'Houston', lat: 29.76, lng: -95.37 },
-            { name: 'The Hague', lat: 52.08, lng: 4.30 },
-            { name: 'London', lat: 51.51, lng: -0.13 },
-            { name: 'Berlin', lat: 52.52, lng: 13.41 },
-            { name: 'Melbourne', lat: -37.81, lng: 144.96 },
-            { name: 'Dubai', lat: 25.20, lng: 55.27 },
-            { name: 'Stockholm', lat: 59.33, lng: 18.07 },
-            { name: 'Paris', lat: 48.86, lng: 2.35 },
-            { name: 'Toronto', lat: 43.65, lng: -79.38 },
-            { name: 'Brussels', lat: 50.85, lng: 4.35 },
-            { name: 'Nicosia', lat: 35.17, lng: 33.36 }
-        ];
 
-        // Generate arcs from Koufalia to each city
-        const koufalia = locations[0];
-        const arcsData = locations.slice(1).map(loc => ({
-            startLat: koufalia.lat,
-            startLng: koufalia.lng,
-            endLat: loc.lat,
-            endLng: loc.lng
-        }));
+    function initGlobe() {
+        if (!globeContainer || typeof Globe === 'undefined') return;
 
-        // Determine container size
-        const containerWidth = globeContainer.offsetWidth || 380;
-        const globeSize = Math.min(containerWidth, 420);
+        // Without WebGL (old devices, hardware acceleration off) Globe() throws.
+        // Catch it so the rest of the page (e.g. loading the events) still runs.
+        try {
+            // Member locations: Koufalia + cities where members live
+            const locations = [
+                { name: 'Koufalia', lat: 40.78, lng: 22.57, isHome: true },
+                { name: 'Athens', lat: 37.98, lng: 23.73 },
+                { name: 'Thessaloniki', lat: 40.63, lng: 22.94 },
+                { name: 'New York', lat: 40.71, lng: -74.01 },
+                { name: 'Houston', lat: 29.76, lng: -95.37 },
+                { name: 'The Hague', lat: 52.08, lng: 4.30 },
+                { name: 'London', lat: 51.51, lng: -0.13 },
+                { name: 'Berlin', lat: 52.52, lng: 13.41 },
+                { name: 'Melbourne', lat: -37.81, lng: 144.96 },
+                { name: 'Dubai', lat: 25.20, lng: 55.27 },
+                { name: 'Stockholm', lat: 59.33, lng: 18.07 },
+                { name: 'Paris', lat: 48.86, lng: 2.35 },
+                { name: 'Toronto', lat: 43.65, lng: -79.38 },
+                { name: 'Brussels', lat: 50.85, lng: 4.35 },
+                { name: 'Nicosia', lat: 35.17, lng: 33.36 }
+            ];
 
-        const globe = Globe()
-            .globeImageUrl('//unpkg.com/three-globe/example/img/earth-day.jpg')
-            .bumpImageUrl('//unpkg.com/three-globe/example/img/earth-topology.png')
-            .backgroundColor('rgba(0,0,0,0)')
-            .width(globeSize)
-            .height(globeSize)
-            .showAtmosphere(false)
-            // Member dots
-            .pointsData(locations)
-            .pointLat('lat')
-            .pointLng('lng')
-            .pointColor(d => d.isHome ? '#C4956A' : '#6B90C7')
-            .pointAltitude(0.01)
-            .pointRadius(d => d.isHome ? 0.6 : 0.35)
-            // Animated arcs
-            .arcsData(arcsData)
-            .arcColor(() => ['#9BB8DDcc', '#C4956Acc'])
-            .arcStroke(1.2)
-            .arcDashLength(0.4)
-            .arcDashGap(0.2)
-            .arcDashAnimateTime(() => 6000 + Math.random() * 4000)
-            .arcAltitudeAutoScale(0.4)
-            (globeContainer);
+            // Generate arcs from Koufalia to each city
+            const koufalia = locations[0];
+            const arcsData = locations.slice(1).map(loc => ({
+                startLat: koufalia.lat,
+                startLng: koufalia.lng,
+                endLat: loc.lat,
+                endLng: loc.lng
+            }));
 
-        // Auto-rotate and set initial view centered on Greece
-        globe.controls().autoRotate = true;
-        globe.controls().autoRotateSpeed = 0.8;
-        globe.controls().enableZoom = false;
-        globe.pointOfView({ lat: 38, lng: 20, altitude: 2.2 });
+            // Determine container size
+            const containerWidth = globeContainer.offsetWidth || 380;
+            const globeSize = Math.min(containerWidth, 420);
 
-        // Pause rotation when not visible (performance)
-        const globeObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                globe.controls().autoRotate = entry.isIntersecting;
+            const globe = Globe()
+                .globeImageUrl('https://unpkg.com/three-globe@2.45.7/example/img/earth-day.jpg')
+                .bumpImageUrl('https://unpkg.com/three-globe@2.45.7/example/img/earth-topology.png')
+                .backgroundColor('rgba(0,0,0,0)')
+                .width(globeSize)
+                .height(globeSize)
+                .showAtmosphere(false)
+                // Member dots
+                .pointsData(locations)
+                .pointLat('lat')
+                .pointLng('lng')
+                .pointColor(d => d.isHome ? '#C4956A' : '#6B90C7')
+                .pointAltitude(0.01)
+                .pointRadius(d => d.isHome ? 0.6 : 0.35)
+                // Animated arcs
+                .arcsData(arcsData)
+                .arcColor(() => ['#9BB8DDcc', '#C4956Acc'])
+                .arcStroke(1.2)
+                .arcDashLength(0.4)
+                .arcDashGap(0.2)
+                .arcDashAnimateTime(() => 6000 + Math.random() * 4000)
+                .arcAltitudeAutoScale(0.4)
+                (globeContainer);
+
+            // Auto-rotate and set initial view centered on Greece
+            globe.controls().autoRotate = true;
+            globe.controls().autoRotateSpeed = 0.8;
+            globe.controls().enableZoom = false;
+            globe.pointOfView({ lat: 38, lng: 20, altitude: 2.2 });
+
+            // Pause rotation when not visible (performance)
+            const globeObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    globe.controls().autoRotate = entry.isIntersecting;
+                });
+            }, { threshold: 0.1 });
+            globeObserver.observe(globeContainer);
+
+            // Handle resize
+            window.addEventListener('resize', () => {
+                const newWidth = globeContainer.offsetWidth || 380;
+                const newSize = Math.min(newWidth, 420);
+                globe.width(newSize).height(newSize);
             });
-        }, { threshold: 0.1 });
-        globeObserver.observe(globeContainer);
+        } catch (error) {
+            console.error('Could not start the 3D globe (is WebGL available?):', error);
+            globeContainer.style.display = 'none';
+        }
+    }
 
-        // Handle resize
-        window.addEventListener('resize', () => {
-            const newWidth = globeContainer.offsetWidth || 380;
-            const newSize = Math.min(newWidth, 420);
-            globe.width(newSize).height(newSize);
-        });
+    // globe.gl is loaded with "async" (index.html) so the rest of the page doesn't wait for it:
+    // start the globe now if it has already arrived, otherwise as soon as it does.
+    if (typeof Globe !== 'undefined') {
+        initGlobe();
+    } else {
+        const globeScript = document.getElementById('globeScript');
+        if (globeScript) globeScript.addEventListener('load', initGlobe);
     }
 
     // ==========================================
