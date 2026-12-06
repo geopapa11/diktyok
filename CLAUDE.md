@@ -24,13 +24,13 @@ Content is toggled via CSS, not routing. Both languages live in the same HTML us
 - `css/style.css` — All styles; uses CSS custom properties (`:root` variables) for theming
 - `js/main.js` — All JS: language toggle, mobile nav, scroll effects (IntersectionObserver), FAQ accordion, tabs, contact form, 3D globe, events loading (see Events Data System below), news loading (see News Data System below)
 - `assets/` — Logo, seal image, bylaws PDF, events data (`assets/events/`), news data (`assets/news/`)
-- `netlify.toml` — Netlify config with SPA redirect rule
+- `netlify.toml` — Netlify config (publish dir only; no catch-all redirect, so missing files return a real 404)
 
 ### CSS Design System
 Colors are defined as custom properties in `:root`. Primary palette: blue (`#6B90C7`), accent gold (`#C4956A`), dark navy (`#1B2A4A`). The design follows a "Mediterranean Editorial" aesthetic.
 
 ### 3D Globe (globe.gl)
-Located in `js/main.js` (bottom ~80 lines). Uses `globe.gl` loaded via CDN. Shows member locations as colored dots with animated arcs from Koufalia to 14 cities worldwide. Key settings: `showAtmosphere(false)` (required — enabling it causes flickering on deployed site), auto-rotate paused when off-screen via IntersectionObserver.
+Located in `js/main.js` (`initGlobe()`, near the bottom). Uses `globe.gl` from unpkg, pinned to version 2.46.2 (textures from `three-globe@2.45.7`) and loaded with `async`; `main.js` starts the globe when the script has loaded. The setup is wrapped in `try/catch` so that devices without WebGL just hide the globe instead of breaking the rest of the page. Shows member locations as colored dots with animated arcs from Koufalia to 14 cities worldwide. Key settings: `showAtmosphere(false)` (required — enabling it causes flickering on deployed site), auto-rotate paused when off-screen via IntersectionObserver.
 
 ### Events Data System
 Events are **not** hardcoded in `index.html`. Each event lives in its own folder under `assets/events/{year}/{event-id}/`, and event content is loaded dynamically via `fetch()` in `js/main.js`.

@@ -817,8 +817,8 @@
         <div class="container">
             <div class="section-header reveal">
                 <span class="section-label">
-                    <span data-lang="gr">Νέα του ΔικτύουK</span>
-                    <span data-lang="en">DiktyoK News</span>
+                    <span data-lang="gr">Νέα του Δικτύου Κ</span>
+                    <span data-lang="en">Diktyo K News</span>
                 </span>
                 <h2>
                     <span data-lang="gr">Τελευταία νέα</span>
@@ -942,7 +942,7 @@
                         <span data-lang="en">Diktyo K</span>
                     </span>
                 </div>
-                <p class="footer__copy">&copy; 2026 Δίκτυο Κ.
+                <p class="footer__copy">&copy; <span id="footerYear">2026</span> Δίκτυο Κ.
                     <span data-lang="gr">Με επιφύλαξη παντός δικαιώματος.</span>
                     <span data-lang="en">All rights reserved.</span>
                 </p>
@@ -958,7 +958,8 @@
         </div>
     </footer>
 
-    <script src="//unpkg.com/globe.gl"></script>
+    <!-- Pinned version; "async" so the page doesn't wait for this 1.9 MB file (main.js starts the globe when it loads) -->
+    <script src="https://unpkg.com/globe.gl@2.46.2/dist/globe.gl.min.js" id="globeScript" async></script>
     <!-- Modal for Event Details -->
     <div class="modal" id="eventModal">
         <div class="modal__overlay" id="modalOverlay"></div>
