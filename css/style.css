@@ -383,14 +383,16 @@ p {
     text-align: center;
     z-index: 1;
     padding: var(--space-lg);
-    padding-top: 5rem;
+    /* Nav height (~5.5rem) + the same gap that is below the logo,
+       so the logo sits centred between the nav and the title */
+    padding-top: calc(5.5rem + var(--space-lg));
 }
 
 .hero__logo {
-    width: 120px;
-    height: 120px;
+    width: 170px;
+    height: 170px;
     border-radius: 50%;
-    margin: 0 auto var(--space-2xl);
+    margin: 0 auto var(--space-lg);
     animation: breathe 4s ease-in-out infinite;
     object-fit: cover;
 }
@@ -467,27 +469,6 @@ p {
 
 .video-placeholder:hover .play-icon {
     transform: scale(1.1);
-}
-
-/* Scroll indicator */
-.hero__scroll {
-    position: absolute;
-    bottom: var(--space-lg);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 1;
-}
-
-.hero__scroll-line {
-    width: 1px;
-    height: 60px;
-    background: linear-gradient(to bottom, var(--color-primary), transparent);
-    animation: scrollPulse 2s ease-in-out infinite;
-}
-
-@keyframes scrollPulse {
-    0%, 100% { opacity: 0.3; transform: scaleY(0.6); transform-origin: top; }
-    50% { opacity: 1; transform: scaleY(1); transform-origin: top; }
 }
 
 /* ============================================
@@ -2147,8 +2128,8 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
     }
 
     .hero__logo {
-        width: 90px;
-        height: 90px;
+        width: 120px;
+        height: 120px;
     }
 
     .welcome__visual {
