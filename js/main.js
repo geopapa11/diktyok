@@ -214,9 +214,16 @@
 
     // "YYYY-MM-DD" → Date at local midnight. new Date("YYYY-MM-DD") would be UTC midnight,
     // which shows the previous day for visitors west of Greenwich (e.g. the Americas).
+    // "YYYY-MM" (day not announced yet) → the last day of that month, so the event
+    // stays "upcoming" until the month is over.
     function parseEventDate(str) {
         const [y, m, d] = String(str).split('-').map(Number);
-        return new Date(y, m - 1, d);
+        return d ? new Date(y, m - 1, d) : new Date(y, m, 0);
+    }
+
+    // True when the event date is only "YYYY-MM" (exact day not announced yet)
+    function isDateTBA(event) {
+        return String(event.date).split('-').length < 3;
     }
 
     // Helper to create date display HTML
@@ -226,9 +233,14 @@
         const monthIndex = date.getMonth();
         const year = date.getFullYear();
 
+        // Day not known yet: show "TBD" instead of the day
+        const dayHtml = isDateTBA(event)
+            ? '<span class="event-card__day event-card__day--tbd">TBD</span>'
+            : `<span class="event-card__day">${day}</span>`;
+
         return `
             <div class="event-card__date">
-                <span class="event-card__day">${day}</span>
+                ${dayHtml}
                 <span class="event-card__month">
                     <span data-lang="gr">${monthNames.gr[monthIndex]}</span>
                     <span data-lang="en">${monthNames.en[monthIndex]}</span>
@@ -254,6 +266,17 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 ${locationText}
             </a>
+        `;
+    }
+
+    function createDateTBAHTML(event) {
+        if (!isDateTBA(event) || !isUpcoming(event)) return '';
+        return `
+            <span class="event-card__location event-card__date-tba">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                <span data-lang="gr">Η ημερομηνία θα ανακοινωθεί σύντομα</span>
+                <span data-lang="en">Date to be announced</span>
+            </span>
         `;
     }
 
@@ -374,6 +397,7 @@
                         <span data-lang="gr">${event.title.gr}</span>
                         <span data-lang="en">${event.title.en}</span>
                     </h3>
+                    ${createDateTBAHTML(event)}
                     ${createLocationHTML(event)}
                     ${createOnlineLinkHTML(event)}
                     ${descHtml}
@@ -584,7 +608,7 @@
         const monthName = lang === 'en' ? monthNames.en[monthIndex] : monthNames.gr[monthIndex];
 
         const dateHtml = `
-            <span class="event-card__day">${day}</span>
+            <span class="event-card__day">${isDateTBA(event) ? 'TBD' : day}</span>
             <span class="event-card__month">${monthName}</span>
             <span class="event-card__year">${year}</span>
         `;

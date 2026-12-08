@@ -1073,6 +1073,16 @@ p {
     color: var(--color-text-light);
 }
 
+/* Exact day not announced yet: "TBD" takes the place of the day */
+.event-card__day--tbd {
+    font-size: 1.5rem;
+}
+
+.event-card__date-tba {
+    margin-bottom: 0.35rem;
+    font-style: italic;
+}
+
 .event-card__tag {
     display: inline-block;
     font-size: 0.7rem;
