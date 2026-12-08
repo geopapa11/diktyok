@@ -554,10 +554,10 @@ p {
    About Section
    ============================================ */
 
-/* Intro video in "About", above the tabs */
+/* Videos tab in "About" */
 .about__video {
     max-width: 760px;
-    margin: 0 auto var(--space-xl);
+    margin: 0 auto;
 }
 
 .about__video-title {

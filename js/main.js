@@ -151,6 +151,10 @@
             tab.classList.add('active');
 
             panels.forEach(p => {
+                // Leaving a panel with a video (e.g. Videos tab) → stop it by reloading the player
+                if (p.classList.contains('active') && p.id !== `panel-${target}`) {
+                    p.querySelectorAll('iframe').forEach(f => { f.src = f.src; });
+                }
                 p.classList.remove('active');
                 if (p.id === `panel-${target}`) {
                     p.classList.add('active');
