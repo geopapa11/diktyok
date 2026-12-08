@@ -198,8 +198,9 @@
     let allEvents = [];
 
     // Pagination constants
-    const INITIAL_EVENTS_COUNT = 5;
-    const EVENTS_PER_LOAD = 5;
+    // Multiples of 3 so the card grid (3 per row) has no half-empty rows
+    const INITIAL_EVENTS_COUNT = 6;
+    const EVENTS_PER_LOAD = 6;
 
     // Pagination state
     let visibleEventsCount = INITIAL_EVENTS_COUNT;
@@ -323,7 +324,7 @@
 
         const totalEvents = filteredEvents.length;
 
-        // Rule: If 5 or fewer events total, show neither button
+        // Rule: If INITIAL_EVENTS_COUNT or fewer events total, show neither button
         if (totalEvents <= INITIAL_EVENTS_COUNT) {
             showMoreBtn.style.display = 'none';
             showLessBtn.style.display = 'none';
@@ -370,19 +371,19 @@
         updatePaginationButtons();
     }
 
-    // Render a single event card
+    // Render a single event card: photo on top (with the date on it), details below.
+    // The whole card opens the event; links inside it (location, online) work on their own.
     function renderEventCard(event) {
         const isUpcomingEvent = isUpcoming(event);
         const yearDisplay = isUpcomingEvent ? 'upcoming' : String(event.year);
 
-        // Content container
-        const descHtml = event.contentHtml ? `
-            <div class="event-card__description-full">
-                ${event.contentHtml}
-            </div>
-        ` : '';
+        // Card photo: cardImage (a photo picked from the gallery) if set, else the thumb.
+        // No photo yet → a tinted panel with the logo
+        const cardImage = event.cardImage || event.thumb;
+        const mediaHtml = cardImage
+            ? `<img class="event-card__img" src="${encodeURI(`assets/events/${event.path}/${cardImage}`)}" alt="" loading="lazy">`
+            : `<div class="event-card__img event-card__img--empty"><img src="assets/logo.png" alt=""></div>`;
 
-        // Upcoming tag
         const upcomingTag = isUpcomingEvent ? `
             <span class="event-card__tag upcoming">
                 <span data-lang="gr">Επερχόμενη</span>
@@ -390,13 +391,16 @@
             </span>
         ` : '';
 
-        const cardHtml = `
-            <div class="event-card reveal"
+        return `
+            <article class="event-card reveal" tabindex="0" role="button"
                  data-year="${yearDisplay}"
                  data-event-id="${event.id}">
-                ${createDateHTML(event)}
-                <div class="event-card__info">
+                <div class="event-card__media">
+                    ${mediaHtml}
+                    ${createDateHTML(event)}
                     ${upcomingTag}
+                </div>
+                <div class="event-card__info">
                     <h3>
                         <span data-lang="gr">${event.title.gr}</span>
                         <span data-lang="en">${event.title.en}</span>
@@ -404,17 +408,14 @@
                     ${createDateTBAHTML(event)}
                     ${createLocationHTML(event)}
                     ${createOnlineLinkHTML(event)}
-                    ${descHtml}
-                    <div class="event-card__more" tabindex="0" role="button">
+                    <div class="event-card__more">
                         <span data-lang="gr">Διαβάστε περισσότερα</span>
                         <span data-lang="en">Read more</span>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                     </div>
                 </div>
-            </div>
+            </article>
         `;
-
-        return cardHtml;
     }
 
     // Load all events from JSON files
@@ -461,6 +462,7 @@
                         date: eventData.date,
                         year: eventData.year,
                         thumb: eventData.thumb,
+                        cardImage: eventData.cardImage,
                         gallery: eventData.gallery || [],
                         contentHtml: null, // Will be loaded on demand
                         contentFile: eventData.contentFile,
@@ -504,26 +506,32 @@
             });
         });
 
-        // Modal open functionality - using event delegation
+        // Click anywhere on a card opens the event (links inside the card keep working)
         eventsContainer.addEventListener('click', (e) => {
-            const moreBtn = e.target.closest('.event-card__more');
-            if (moreBtn) {
-                const card = moreBtn.closest('.event-card');
-                if (card) {
-                    openModal(card);
-                }
-            }
-        });
-
-        // Keyboard: Enter / Space on "Read more" opens the event
-        eventsContainer.addEventListener('keydown', (e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            const moreBtn = e.target.closest('.event-card__more');
-            if (!moreBtn) return;
-            e.preventDefault();
-            const card = moreBtn.closest('.event-card');
+            if (e.target.closest('a')) return;
+            const card = e.target.closest('.event-card');
             if (card) openModal(card);
         });
+
+        // Keyboard: Enter / Space on a focused card opens the event
+        eventsContainer.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            if (!e.target.classList.contains('event-card')) return;
+            e.preventDefault();
+            openModal(e.target);
+        });
+
+        // Posters and square photos: show them whole (on a blurred copy of themselves)
+        // instead of cropping them to the card's wide frame
+        eventsContainer.addEventListener('load', (e) => {
+            const img = e.target;
+            if (!img.classList || !img.classList.contains('event-card__img')) return;
+            if (img.naturalWidth / img.naturalHeight < 1.5) {
+                const media = img.parentElement;
+                media.classList.add('event-card__media--poster');
+                media.style.setProperty('--poster-bg', `url("${img.src}")`);
+            }
+        }, true);
 
         // Show More button
         const showMoreBtn = document.getElementById('showMoreEvents');
