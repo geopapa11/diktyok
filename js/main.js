@@ -151,6 +151,10 @@
             tab.classList.add('active');
 
             panels.forEach(p => {
+                // Leaving a panel with a video (e.g. Videos tab) → stop it by reloading the player
+                if (p.classList.contains('active') && p.id !== `panel-${target}`) {
+                    p.querySelectorAll('iframe').forEach(f => { f.src = f.src; });
+                }
                 p.classList.remove('active');
                 if (p.id === `panel-${target}`) {
                     p.classList.add('active');
@@ -194,8 +198,9 @@
     let allEvents = [];
 
     // Pagination constants
-    const INITIAL_EVENTS_COUNT = 5;
-    const EVENTS_PER_LOAD = 5;
+    // Multiples of 3 so the card grid (3 per row) has no half-empty rows
+    const INITIAL_EVENTS_COUNT = 6;
+    const EVENTS_PER_LOAD = 6;
 
     // Pagination state
     let visibleEventsCount = INITIAL_EVENTS_COUNT;
@@ -214,9 +219,16 @@
 
     // "YYYY-MM-DD" → Date at local midnight. new Date("YYYY-MM-DD") would be UTC midnight,
     // which shows the previous day for visitors west of Greenwich (e.g. the Americas).
+    // "YYYY-MM" (day not announced yet) → the last day of that month, so the event
+    // stays "upcoming" until the month is over.
     function parseEventDate(str) {
         const [y, m, d] = String(str).split('-').map(Number);
-        return new Date(y, m - 1, d);
+        return d ? new Date(y, m - 1, d) : new Date(y, m, 0);
+    }
+
+    // True when the event date is only "YYYY-MM" (exact day not announced yet)
+    function isDateTBA(event) {
+        return String(event.date).split('-').length < 3;
     }
 
     // Helper to create date display HTML
@@ -226,9 +238,14 @@
         const monthIndex = date.getMonth();
         const year = date.getFullYear();
 
+        // Day not known yet: show "TBD" instead of the day
+        const dayHtml = isDateTBA(event)
+            ? '<span class="event-card__day event-card__day--tbd">TBD</span>'
+            : `<span class="event-card__day">${day}</span>`;
+
         return `
             <div class="event-card__date">
-                <span class="event-card__day">${day}</span>
+                ${dayHtml}
                 <span class="event-card__month">
                     <span data-lang="gr">${monthNames.gr[monthIndex]}</span>
                     <span data-lang="en">${monthNames.en[monthIndex]}</span>
@@ -254,6 +271,17 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 ${locationText}
             </a>
+        `;
+    }
+
+    function createDateTBAHTML(event) {
+        if (!isDateTBA(event) || !isUpcoming(event)) return '';
+        return `
+            <span class="event-card__location event-card__date-tba">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                <span data-lang="gr">Η ημερομηνία θα ανακοινωθεί σύντομα</span>
+                <span data-lang="en">Date to be announced</span>
+            </span>
         `;
     }
 
@@ -296,7 +324,7 @@
 
         const totalEvents = filteredEvents.length;
 
-        // Rule: If 5 or fewer events total, show neither button
+        // Rule: If INITIAL_EVENTS_COUNT or fewer events total, show neither button
         if (totalEvents <= INITIAL_EVENTS_COUNT) {
             showMoreBtn.style.display = 'none';
             showLessBtn.style.display = 'none';
@@ -343,19 +371,19 @@
         updatePaginationButtons();
     }
 
-    // Render a single event card
+    // Render a single event card: photo on top (with the date on it), details below.
+    // The whole card opens the event; links inside it (location, online) work on their own.
     function renderEventCard(event) {
         const isUpcomingEvent = isUpcoming(event);
         const yearDisplay = isUpcomingEvent ? 'upcoming' : String(event.year);
 
-        // Content container
-        const descHtml = event.contentHtml ? `
-            <div class="event-card__description-full">
-                ${event.contentHtml}
-            </div>
-        ` : '';
+        // Card photo: cardImage (a photo picked from the gallery) if set, else the thumb.
+        // No photo yet → a tinted panel with the logo
+        const cardImage = event.cardImage || event.thumb;
+        const mediaHtml = cardImage
+            ? `<img class="event-card__img" src="${encodeURI(`assets/events/${event.path}/${cardImage}`)}" alt="" loading="lazy">`
+            : `<div class="event-card__img event-card__img--empty"><img src="assets/logo.png" alt=""></div>`;
 
-        // Upcoming tag
         const upcomingTag = isUpcomingEvent ? `
             <span class="event-card__tag upcoming">
                 <span data-lang="gr">Επερχόμενη</span>
@@ -363,30 +391,31 @@
             </span>
         ` : '';
 
-        const cardHtml = `
-            <div class="event-card reveal"
+        return `
+            <article class="event-card reveal" tabindex="0" role="button"
                  data-year="${yearDisplay}"
                  data-event-id="${event.id}">
-                ${createDateHTML(event)}
-                <div class="event-card__info">
+                <div class="event-card__media">
+                    ${mediaHtml}
+                    ${createDateHTML(event)}
                     ${upcomingTag}
+                </div>
+                <div class="event-card__info">
                     <h3>
                         <span data-lang="gr">${event.title.gr}</span>
                         <span data-lang="en">${event.title.en}</span>
                     </h3>
+                    ${createDateTBAHTML(event)}
                     ${createLocationHTML(event)}
                     ${createOnlineLinkHTML(event)}
-                    ${descHtml}
-                    <div class="event-card__more" tabindex="0" role="button">
+                    <div class="event-card__more">
                         <span data-lang="gr">Διαβάστε περισσότερα</span>
                         <span data-lang="en">Read more</span>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                     </div>
                 </div>
-            </div>
+            </article>
         `;
-
-        return cardHtml;
     }
 
     // Load all events from JSON files
@@ -433,6 +462,7 @@
                         date: eventData.date,
                         year: eventData.year,
                         thumb: eventData.thumb,
+                        cardImage: eventData.cardImage,
                         gallery: eventData.gallery || [],
                         contentHtml: null, // Will be loaded on demand
                         contentFile: eventData.contentFile,
@@ -476,26 +506,32 @@
             });
         });
 
-        // Modal open functionality - using event delegation
+        // Click anywhere on a card opens the event (links inside the card keep working)
         eventsContainer.addEventListener('click', (e) => {
-            const moreBtn = e.target.closest('.event-card__more');
-            if (moreBtn) {
-                const card = moreBtn.closest('.event-card');
-                if (card) {
-                    openModal(card);
-                }
-            }
-        });
-
-        // Keyboard: Enter / Space on "Read more" opens the event
-        eventsContainer.addEventListener('keydown', (e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            const moreBtn = e.target.closest('.event-card__more');
-            if (!moreBtn) return;
-            e.preventDefault();
-            const card = moreBtn.closest('.event-card');
+            if (e.target.closest('a')) return;
+            const card = e.target.closest('.event-card');
             if (card) openModal(card);
         });
+
+        // Keyboard: Enter / Space on a focused card opens the event
+        eventsContainer.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            if (!e.target.classList.contains('event-card')) return;
+            e.preventDefault();
+            openModal(e.target);
+        });
+
+        // Posters and square photos: show them whole (on a blurred copy of themselves)
+        // instead of cropping them to the card's wide frame
+        eventsContainer.addEventListener('load', (e) => {
+            const img = e.target;
+            if (!img.classList || !img.classList.contains('event-card__img')) return;
+            if (img.naturalWidth / img.naturalHeight < 1.5) {
+                const media = img.parentElement;
+                media.classList.add('event-card__media--poster');
+                media.style.setProperty('--poster-bg', `url("${img.src}")`);
+            }
+        }, true);
 
         // Show More button
         const showMoreBtn = document.getElementById('showMoreEvents');
@@ -584,7 +620,7 @@
         const monthName = lang === 'en' ? monthNames.en[monthIndex] : monthNames.gr[monthIndex];
 
         const dateHtml = `
-            <span class="event-card__day">${day}</span>
+            <span class="event-card__day">${isDateTBA(event) ? 'TBD' : day}</span>
             <span class="event-card__month">${monthName}</span>
             <span class="event-card__year">${year}</span>
         `;
