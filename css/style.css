@@ -180,17 +180,19 @@ p {
 }
 
 /* Below the upcoming-event banner while the page is at the top; once scrolled,
-   the banner has gone off screen and the menu sticks to the top again */
+   the banner slides up and the menu moves to the top together with it */
 body.has-banner .nav:not(.scrolled) {
     top: var(--banner-h, 0px);
 }
 
 .nav.scrolled {
     padding: 0.75rem 0;
-    background: rgba(250, 250, 248, 0.85);
+    background: rgba(250, 250, 248, 0.95);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    /* A soft shadow instead of a bottom border: a border fades in from the text colour
+       during the transition and shows up as a dark line for a moment */
+    box-shadow: 0 2px 16px rgba(27, 42, 74, 0.07);
 }
 
 .nav__inner {
@@ -2345,12 +2347,23 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
    ============================================ */
 
 .event-banner {
-    position: relative;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
     z-index: 1001;
     display: flex;
     align-items: center;
     background: var(--color-dark);
     color: var(--color-white);
+    transition: transform 0.4s var(--ease-out), visibility 0s;
+}
+
+/* Scrolled down: the banner slides up out of view, in step with the menu (.nav transition) */
+body.page-scrolled .event-banner {
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition: transform 0.4s var(--ease-out), visibility 0s 0.4s;
 }
 
 .event-banner[hidden] {

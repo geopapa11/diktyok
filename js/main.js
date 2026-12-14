@@ -46,7 +46,10 @@
     const nav = document.getElementById('nav');
 
     function onScroll() {
-        nav.classList.toggle('scrolled', window.scrollY > 60);
+        const scrolled = window.scrollY > 60;
+        nav.classList.toggle('scrolled', scrolled);
+        // The upcoming-event banner slides away at the same moment (see .event-banner in the CSS)
+        document.body.classList.toggle('page-scrolled', scrolled);
     }
 
     window.addEventListener('scroll', onScroll, { passive: true });
