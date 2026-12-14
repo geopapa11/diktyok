@@ -46,7 +46,10 @@
     const nav = document.getElementById('nav');
 
     function onScroll() {
-        nav.classList.toggle('scrolled', window.scrollY > 60);
+        const scrolled = window.scrollY > 60;
+        nav.classList.toggle('scrolled', scrolled);
+        // The upcoming-event banner slides away at the same moment (see .event-banner in the CSS)
+        document.body.classList.toggle('page-scrolled', scrolled);
     }
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -98,6 +101,18 @@
     );
 
     revealElements.forEach(el => revealObserver.observe(el));
+
+    // After "Show more": scroll gently so the first newly added card is fully in view,
+    // without pushing it above the menu (keeps the earlier cards in sight where possible)
+    function scrollToNewCard(card) {
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        const navHeight = document.getElementById('nav').offsetHeight;
+        const toShowBottom = rect.bottom - window.innerHeight + 24;   // bottom of the card on screen
+        const toTopUnderNav = rect.top - navHeight - 16;              // top of the card just under the menu
+        const by = Math.min(toShowBottom, toTopUnderNav);
+        if (by > 0) window.scrollBy({ top: by, behavior: 'smooth' });
+    }
 
     // ==========================================
     // Animated counters
@@ -418,6 +433,83 @@
         `;
     }
 
+    // ==========================================
+    // Upcoming event notice: banner at the top of the page + "live" dot next to "Events" in the menu
+    // ==========================================
+
+    const BANNER_DISMISSED_KEY = 'diktyok-banner-dismissed';
+    const weekdayNames = {
+        gr: ['Κυρ', 'Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ'],
+        en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+    };
+
+    // "Τετ 30 Δεκ" / "Wed 30 Dec"; day not announced yet → "Δεκέμβριος · ημερομηνία σύντομα"
+    function bannerDateText(event, lang) {
+        const date = parseEventDate(event.date);
+        if (isDateTBA(event)) {
+            const soon = lang === 'en' ? 'date to be announced' : 'ημερομηνία σύντομα';
+            return `${monthNamesFull[lang][date.getMonth()]} · ${soon}`;
+        }
+        return `${weekdayNames[lang][date.getDay()]} ${date.getDate()} ${monthNames[lang][date.getMonth()]}`;
+    }
+
+    // Keeps the fixed menu just below the banner while the page is at the top
+    function updateBannerOffset() {
+        const banner = document.getElementById('eventBanner');
+        const shown = banner && !banner.hidden;
+        document.body.classList.toggle('has-banner', shown);
+        document.documentElement.style.setProperty('--banner-h', shown ? `${banner.offsetHeight}px` : '0px');
+    }
+
+    function showUpcomingEventNotice() {
+        // allEvents is sorted newest first, so the last upcoming one is the nearest
+        const upcoming = allEvents.filter(isUpcoming);
+        if (!upcoming.length) return;
+        const next = upcoming[upcoming.length - 1];
+
+        // Pulsing dot next to "Events" in the menu
+        const liveDot = document.getElementById('eventsLive');
+        if (liveDot) liveDot.hidden = false;
+
+        // Banner, unless the visitor already closed it for this event
+        const banner = document.getElementById('eventBanner');
+        const link = document.getElementById('eventBannerLink');
+        const close = document.getElementById('eventBannerClose');
+        if (!banner || localStorage.getItem(BANNER_DISMISSED_KEY) === next.id) return;
+
+        link.innerHTML = `
+            <svg class="event-banner__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span class="event-banner__label">
+                <span data-lang="gr">Επόμενη εκδήλωση:</span>
+                <span data-lang="en">Next event:</span>
+            </span>
+            <strong class="event-banner__date">
+                <span data-lang="gr">${bannerDateText(next, 'gr')}</span>
+                <span data-lang="en">${bannerDateText(next, 'en')}</span>
+            </strong>
+            <span class="event-banner__title">
+                <span data-lang="gr">${next.title.gr}</span>
+                <span data-lang="en">${next.title.en}</span>
+            </span>
+            <span class="event-banner__cta">
+                <span data-lang="gr">Δείτε περισσότερα</span>
+                <span data-lang="en">Learn more</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </span>
+        `;
+        link.addEventListener('click', () => openEventModal(next.id));
+        close.addEventListener('click', () => {
+            banner.hidden = true;
+            localStorage.setItem(BANNER_DISMISSED_KEY, next.id);
+            updateBannerOffset();
+        });
+
+        banner.hidden = false;
+        updateBannerOffset();
+        // Height changes with screen width and language (the text may wrap)
+        new ResizeObserver(updateBannerOffset).observe(banner);
+    }
+
     // Load all events from JSON files
     async function loadEvents() {
         try {
@@ -480,6 +572,7 @@
             visibleEventsCount = INITIAL_EVENTS_COUNT;
             renderVisibleEvents();
             setupEventListeners();
+            showUpcomingEventNotice();
 
         } catch (error) {
             console.error('Failed to load events:', error);
@@ -533,16 +626,23 @@
             }
         }, true);
 
-        // Show More button
+        // Show More button: add only the next cards (the ones already shown stay as they are),
+        // then scroll down to them
         const showMoreBtn = document.getElementById('showMoreEvents');
         if (showMoreBtn) {
             showMoreBtn.addEventListener('click', () => {
                 const filteredEvents = getFilteredEvents(currentFilter);
+                const from = visibleEventsCount;
                 visibleEventsCount = Math.min(
                     visibleEventsCount + EVENTS_PER_LOAD,
                     filteredEvents.length
                 );
-                renderVisibleEvents();
+                const html = filteredEvents.slice(from, visibleEventsCount).map(renderEventCard).join('');
+                eventsContainer.insertAdjacentHTML('beforeend', html);
+                const added = Array.from(eventsContainer.querySelectorAll('.event-card')).slice(from);
+                added.forEach(card => revealObserver.observe(card));
+                updatePaginationButtons();
+                scrollToNewCard(added[0]);
             });
         }
 
@@ -894,7 +994,10 @@
             .join('');
 
         newsContainer.querySelectorAll('.news-card').forEach(card => revealObserver.observe(card));
+        updateNewsButtons();
+    }
 
+    function updateNewsButtons() {
         const total = allNews.length;
         showMoreNewsBtn.style.display = visibleNewsCount < total ? 'flex' : 'none';
         showLessNewsBtn.style.display =
@@ -1067,9 +1170,16 @@
             }
         });
 
+        // Show more: add only the next cards, then scroll down to them
         showMoreNewsBtn.addEventListener('click', () => {
+            const from = visibleNewsCount;
             visibleNewsCount = Math.min(visibleNewsCount + NEWS_PER_LOAD, allNews.length);
-            renderVisibleNews();
+            newsContainer.insertAdjacentHTML('beforeend',
+                allNews.slice(from, visibleNewsCount).map(renderNewsCard).join(''));
+            const added = Array.from(newsContainer.querySelectorAll('.news-card')).slice(from);
+            added.forEach(card => revealObserver.observe(card));
+            updateNewsButtons();
+            scrollToNewCard(added[0]);
         });
 
         showLessNewsBtn.addEventListener('click', () => {

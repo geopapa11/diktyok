@@ -179,12 +179,20 @@ p {
     transition: all 0.4s var(--ease-out);
 }
 
+/* Below the upcoming-event banner while the page is at the top; once scrolled,
+   the banner slides up and the menu moves to the top together with it */
+body.has-banner .nav:not(.scrolled) {
+    top: var(--banner-h, 0px);
+}
+
 .nav.scrolled {
     padding: 0.75rem 0;
-    background: rgba(250, 250, 248, 0.85);
+    background: rgba(250, 250, 248, 0.95);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    /* A soft shadow instead of a bottom border: a border fades in from the text colour
+       during the transition and shows up as a dark line for a moment */
+    box-shadow: 0 2px 16px rgba(27, 42, 74, 0.07);
 }
 
 .nav__inner {
@@ -227,6 +235,43 @@ p {
     color: var(--color-text-light);
     transition: color 0.3s;
     position: relative;
+}
+
+/* "Live" dot next to "Events" while there is an upcoming event (shown by js/main.js) */
+.nav__live {
+    position: relative;
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 0.4rem;
+    border-radius: 50%;
+    background: var(--color-primary);
+    vertical-align: 2px;
+}
+
+.nav__live::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--color-primary);
+    animation: live-pulse 2s ease-out infinite;
+}
+
+.nav__live[hidden] {
+    display: none;
+}
+
+@keyframes live-pulse {
+    0%   { transform: scale(1);   opacity: 0.6; }
+    80%  { transform: scale(2.8); opacity: 0; }
+    100% { transform: scale(2.8); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav__live::before {
+        animation: none;
+    }
 }
 
 .nav__link::after {
@@ -1199,8 +1244,8 @@ p {
     top: var(--space-sm);
     right: var(--space-sm);
     margin: 0;
-    background: var(--color-accent);
-    color: var(--color-white);
+    background: var(--color-white);
+    color: var(--color-primary-dark);
     box-shadow: 0 4px 14px rgba(27, 42, 74, 0.18);
 }
 
@@ -1262,55 +1307,105 @@ p {
     -webkit-backdrop-filter: blur(8px);
 }
 
-.modal__container {
+/* The white box. A thin white strip at the top holds the close button; the content
+   scrolls below it (in .modal__container), so the button never covers text or images,
+   and the scrollbar stays clear of the rounded corners */
+.modal__dialog {
+    --modal-top: 3.25rem;
     position: relative;
-    background: var(--color-white);
+    display: flex;
+    flex-direction: column;
     width: 100%;
     max-width: 800px;
     max-height: 90vh;
+    padding: var(--modal-top) 6px 14px 0;   /* top strip; room so the scrollbar is inset */
+    background: var(--color-white);
     border-radius: 24px;
-    overflow-y: auto;
+    overflow: hidden;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     transform: translateY(30px);
     transition: transform 0.4s var(--ease-out);
 }
 
-.modal.open .modal__container {
+.modal.open .modal__dialog {
     transform: translateY(0);
 }
 
+.modal__container {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Thin, quiet scrollbar (Chrome, Edge, Safari) */
+.modal__container::-webkit-scrollbar {
+    width: 5px;
+}
+
+.modal__container::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.modal__container::-webkit-scrollbar-thumb {
+    background: rgba(27, 42, 74, 0.2);
+    border-radius: 10px;
+}
+
+.modal__container::-webkit-scrollbar-thumb:hover {
+    background: rgba(27, 42, 74, 0.35);
+}
+
+/* Firefox */
+@supports not selector(::-webkit-scrollbar) {
+    .modal__container {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(27, 42, 74, 0.2) transparent;
+    }
+}
+
+/* Minimal close button: a thin ✕ in the top strip */
 .modal__close {
-    position: sticky;
-    top: var(--space-sm);
-    right: var(--space-sm);
-    float: right;
+    position: absolute;
+    top: 0.6rem;
+    right: 0.9rem;
     z-index: 10;
-    background: var(--color-bg-alt);
-    border: none;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
+    width: 36px;
+    height: 36px;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-light);
     cursor: pointer;
-    color: var(--color-dark);
-    transition: all 0.2s;
+    transition: color 0.2s, background 0.2s;
 }
 
-.modal__close:hover {
-    background: var(--color-primary);
-    color: var(--color-white);
-    transform: rotate(90deg);
+.modal__close svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.6;
+}
+
+.modal__close:hover,
+.modal__close:focus-visible {
+    color: var(--color-dark);
+    background: var(--color-bg-alt);
 }
 
 .modal__content {
-    padding: var(--space-xl) var(--space-lg);
+    /* the top strip already gives 3.25rem of space above the content */
+    padding: calc(var(--space-xl) - var(--modal-top)) var(--space-lg) var(--space-lg);
 }
 
 @media (max-width: 768px) {
     .modal__content {
-        padding: var(--space-lg) var(--space-md);
+        padding: var(--space-xs) var(--space-md) var(--space-md);
     }
 }
 
@@ -2296,3 +2391,131 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+/* ============================================
+   Upcoming event banner (top of the page)
+   ============================================ */
+
+.event-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    background: var(--color-dark);
+    color: var(--color-white);
+    transition: transform 0.4s var(--ease-out), visibility 0s;
+}
+
+/* Scrolled down: the banner slides up out of view, in step with the menu (.nav transition) */
+body.page-scrolled .event-banner {
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition: transform 0.4s var(--ease-out), visibility 0s 0.4s;
+}
+
+.event-banner[hidden] {
+    display: none;
+}
+
+.event-banner__link {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.65rem 0.5rem 0.65rem 2.75rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.event-banner__icon {
+    flex-shrink: 0;
+    color: var(--color-primary-light);
+}
+
+.event-banner__label {
+    opacity: 0.75;
+    white-space: nowrap;
+}
+
+.event-banner__date {
+    color: var(--color-primary-light);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.event-banner__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.event-banner__title > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.event-banner__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: gap 0.2s;
+}
+
+.event-banner__link:hover .event-banner__cta {
+    gap: 0.55rem;
+}
+
+.event-banner__close {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    align-self: stretch;
+    border: 0;
+    background: none;
+    color: inherit;
+    opacity: 0.7;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.event-banner__close:hover,
+.event-banner__close:focus-visible {
+    opacity: 1;
+}
+
+@media (max-width: 768px) {
+    /* Open mobile menu: move the links down as much as the banner moves the menu bar
+       (the links are centred, so the padding is twice the banner height) */
+    body.has-banner .nav:not(.scrolled) .nav__links {
+        padding-top: calc(var(--banner-h, 0px) * 2);
+    }
+
+    .event-banner__link {
+        justify-content: flex-start;
+        padding-left: var(--space-sm);
+        font-size: 0.8rem;
+        gap: 0.45rem;
+    }
+
+    .event-banner__label,
+    .event-banner__cta > span {
+        display: none;
+    }
+}
+

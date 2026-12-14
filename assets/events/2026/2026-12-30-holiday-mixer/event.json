@@ -1,0 +1,16 @@
+{
+  "id": "2026-12-30-holiday-mixer",
+  "title": {
+    "gr": "3η Χριστουγεννιάτικη Γιορτή Γνωριμίας & Διασύνδεσης",
+    "en": "3rd Holiday Meet & Greet Mixer"
+  },
+  "date": "2026-12-30",
+  "year": 2026,
+  "thumb": "thumb.jpg",
+  "contentFile": "content.html",
+  "location": {
+    "gr": "L' Aventure, Πεζόδρομος Κουφαλίων",
+    "en": "L' Aventure, Pedestrian Street, Koufalia"
+  },
+  "mapsUrl": "https://maps.app.goo.gl/nqyfCqJ9ybSo9mKz9"
+}
