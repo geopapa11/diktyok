@@ -986,30 +986,33 @@
     <!-- Modal for Event Details -->
     <div class="modal" id="eventModal">
         <div class="modal__overlay" id="modalOverlay"></div>
-        <div class="modal__container">
+        <!-- The close button sits outside the scrolling box, so it never covers the content -->
+        <div class="modal__dialog">
             <button class="modal__close" id="modalClose" aria-label="Close">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
-            <div class="modal__content">
-                <div class="modal__header">
-                    <div class="modal__header-text">
-                        <span class="modal__date" id="modalDate"></span>
-                        <h2 class="modal__title" id="modalTitle"></h2>
+            <div class="modal__container">
+                <div class="modal__content">
+                    <div class="modal__header">
+                        <div class="modal__header-text">
+                            <span class="modal__date" id="modalDate"></span>
+                            <h2 class="modal__title" id="modalTitle"></h2>
+                        </div>
+                        <div class="modal__header-img" id="modalHeaderImg"></div>
                     </div>
-                    <div class="modal__header-img" id="modalHeaderImg"></div>
-                </div>
-                <div class="modal__body" id="modalBody"></div>
-                <div class="modal__gallery" id="modalGallery" style="display: none;">
-                    <h3 class="modal__gallery-title">
-                        <span data-lang="gr">Φωτογραφίες</span>
-                        <span data-lang="en">Photo Gallery</span>
-                    </h3>
-                    <div class="gallery__grid" id="galleryGrid"></div>
-                    <div class="gallery__more">
-                        <button type="button" id="galleryLoadMore" class="btn btn--secondary">
-                            <span data-lang="gr">Περισσότερες φωτογραφίες</span>
-                            <span data-lang="en">Load more</span>
-                        </button>
+                    <div class="modal__body" id="modalBody"></div>
+                    <div class="modal__gallery" id="modalGallery" style="display: none;">
+                        <h3 class="modal__gallery-title">
+                            <span data-lang="gr">Φωτογραφίες</span>
+                            <span data-lang="en">Photo Gallery</span>
+                        </h3>
+                        <div class="gallery__grid" id="galleryGrid"></div>
+                        <div class="gallery__more">
+                            <button type="button" id="galleryLoadMore" class="btn btn--secondary">
+                                <span data-lang="gr">Περισσότερες φωτογραφίες</span>
+                                <span data-lang="en">Load more</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1019,19 +1022,22 @@
     <!-- Modal for News Items -->
     <div class="modal" id="newsModal">
         <div class="modal__overlay" id="newsModalOverlay"></div>
-        <div class="modal__container" id="newsModalContainer">
+        <!-- The close button sits outside the scrolling box, so it never covers the content -->
+        <div class="modal__dialog">
             <button class="modal__close" id="newsModalClose" aria-label="Close">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
-            <div class="modal__content">
-                <div class="modal__header">
-                    <div class="modal__header-text">
-                        <span class="modal__date" id="newsModalMeta"></span>
-                        <h2 class="modal__title" id="newsModalTitle"></h2>
+            <div class="modal__container" id="newsModalContainer">
+                <div class="modal__content">
+                    <div class="modal__header">
+                        <div class="modal__header-text">
+                            <span class="modal__date" id="newsModalMeta"></span>
+                            <h2 class="modal__title" id="newsModalTitle"></h2>
+                        </div>
                     </div>
+                    <div class="modal__body news-content" id="newsModalBody"></div>
+                    <div class="news-modal__footer" id="newsModalFooter"></div>
                 </div>
-                <div class="modal__body news-content" id="newsModalBody"></div>
-                <div class="news-modal__footer" id="newsModalFooter"></div>
             </div>
         </div>
     </div>

@@ -1307,55 +1307,105 @@ body.has-banner .nav:not(.scrolled) {
     -webkit-backdrop-filter: blur(8px);
 }
 
-.modal__container {
+/* The white box. A thin white strip at the top holds the close button; the content
+   scrolls below it (in .modal__container), so the button never covers text or images,
+   and the scrollbar stays clear of the rounded corners */
+.modal__dialog {
+    --modal-top: 3.25rem;
     position: relative;
-    background: var(--color-white);
+    display: flex;
+    flex-direction: column;
     width: 100%;
     max-width: 800px;
     max-height: 90vh;
+    padding: var(--modal-top) 6px 14px 0;   /* top strip; room so the scrollbar is inset */
+    background: var(--color-white);
     border-radius: 24px;
-    overflow-y: auto;
+    overflow: hidden;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     transform: translateY(30px);
     transition: transform 0.4s var(--ease-out);
 }
 
-.modal.open .modal__container {
+.modal.open .modal__dialog {
     transform: translateY(0);
 }
 
+.modal__container {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Thin, quiet scrollbar (Chrome, Edge, Safari) */
+.modal__container::-webkit-scrollbar {
+    width: 5px;
+}
+
+.modal__container::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.modal__container::-webkit-scrollbar-thumb {
+    background: rgba(27, 42, 74, 0.2);
+    border-radius: 10px;
+}
+
+.modal__container::-webkit-scrollbar-thumb:hover {
+    background: rgba(27, 42, 74, 0.35);
+}
+
+/* Firefox */
+@supports not selector(::-webkit-scrollbar) {
+    .modal__container {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(27, 42, 74, 0.2) transparent;
+    }
+}
+
+/* Minimal close button: a thin ✕ in the top strip */
 .modal__close {
-    position: sticky;
-    top: var(--space-sm);
-    right: var(--space-sm);
-    float: right;
+    position: absolute;
+    top: 0.6rem;
+    right: 0.9rem;
     z-index: 10;
-    background: var(--color-bg-alt);
-    border: none;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
+    width: 36px;
+    height: 36px;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-light);
     cursor: pointer;
-    color: var(--color-dark);
-    transition: all 0.2s;
+    transition: color 0.2s, background 0.2s;
 }
 
-.modal__close:hover {
-    background: var(--color-primary);
-    color: var(--color-white);
-    transform: rotate(90deg);
+.modal__close svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.6;
+}
+
+.modal__close:hover,
+.modal__close:focus-visible {
+    color: var(--color-dark);
+    background: var(--color-bg-alt);
 }
 
 .modal__content {
-    padding: var(--space-xl) var(--space-lg);
+    /* the top strip already gives 3.25rem of space above the content */
+    padding: calc(var(--space-xl) - var(--modal-top)) var(--space-lg) var(--space-lg);
 }
 
 @media (max-width: 768px) {
     .modal__content {
-        padding: var(--space-lg) var(--space-md);
+        padding: var(--space-xs) var(--space-md) var(--space-md);
     }
 }
 
