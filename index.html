@@ -13,6 +13,14 @@
 </head>
 <body>
 
+    <!-- Upcoming event banner: filled in and shown by js/main.js when there is an upcoming event -->
+    <div class="event-banner" id="eventBanner" hidden>
+        <button type="button" class="event-banner__link" id="eventBannerLink"></button>
+        <button type="button" class="event-banner__close" id="eventBannerClose" aria-label="Κλείσιμο / Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+    </div>
+
     <!-- Navigation -->
     <nav class="nav" id="nav">
         <div class="nav__inner">
@@ -44,6 +52,7 @@
                 <a href="#events" class="nav__link">
                     <span data-lang="gr">Εκδηλώσεις</span>
                     <span data-lang="en">Events</span>
+                    <span class="nav__live" id="eventsLive" aria-hidden="true" hidden></span>
                 </a>
                 <a href="#news" class="nav__link">
                     <span data-lang="gr">Νέα</span>
