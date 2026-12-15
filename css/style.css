@@ -730,15 +730,19 @@ body.has-banner .nav:not(.scrolled) {
 }
 
 /* Board grid */
+/* Cards of a fixed width that wrap onto as many rows as needed; a shorter last row is
+   centred (7 members: 4 + 3 on desktop) */
 .board-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-md);
 }
 
 .board-card {
+    flex: 0 1 240px; /* fits the longest name (≈225px) on one line */
     text-align: center;
-    padding: var(--space-lg);
+    padding: var(--space-md) var(--space-xs);
 }
 
 .board-card__avatar {
@@ -2432,6 +2436,7 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
 @media (max-width: 600px) {
     /* Board members: two per row; the desktop padding made the cards wider than the screen */
     .board-grid {
+        display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--space-md) var(--space-sm);
     }
