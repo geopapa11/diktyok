@@ -641,7 +641,7 @@ body.has-banner .nav:not(.scrolled) {
 
 .about__tab {
     font-family: var(--font-body);
-    font-size: 0.85rem;
+    font-size: 1.05rem;
     font-weight: 500;
     padding: var(--space-sm) var(--space-md);
     border: none;
@@ -2455,21 +2455,24 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
         margin-bottom: var(--space-md);
     }
 
-    /* About tabs: tighter, so all of them fit on most phones (the row still scrolls if not) */
+    /* About tabs: spread across the full width with little padding, so all of them fit
+       on phones from 360px (the row can still be swiped if not) */
     .about__tabs {
         gap: 0;
+        justify-content: space-between;
     }
 
     .about__tab {
         flex-shrink: 0;
-        padding: var(--space-sm) 0.5rem;
+        font-size: 1rem;
+        padding: var(--space-sm) 0.25rem;
     }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 359px) {
     .about__tab {
-        font-size: 0.8rem;
-        padding: var(--space-sm) 0.35rem;
+        font-size: 0.875rem;
+        padding: var(--space-sm) 0.2rem;
     }
 }
 
