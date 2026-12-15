@@ -187,12 +187,29 @@ body.has-banner .nav:not(.scrolled) {
 
 .nav.scrolled {
     padding: 0.75rem 0;
-    background: rgba(250, 250, 248, 0.95);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     /* A soft shadow instead of a bottom border: a border fades in from the text colour
        during the transition and shows up as a dark line for a moment */
     box-shadow: 0 2px 16px rgba(27, 42, 74, 0.07);
+}
+
+/* The frosted background sits on a layer behind the menu bar, not on .nav itself:
+   a backdrop-filter on .nav would trap the full-screen phone menu (.nav__links,
+   position: fixed) inside the 60px bar once the page is scrolled */
+.nav::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgba(250, 250, 248, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-out);
+    pointer-events: none;
+}
+
+.nav.scrolled::before {
+    opacity: 1;
 }
 
 .nav__inner {
@@ -2390,6 +2407,26 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
 
 /* Phones: one column, and less padding inside the cards so the text has room */
 @media (max-width: 600px) {
+    /* Board members: two per row; the desktop padding made the cards wider than the screen */
+    .board-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-md) var(--space-sm);
+    }
+
+    .board-card {
+        padding: var(--space-sm) 0;
+    }
+
+    .board-card__avatar {
+        width: 96px;
+        height: 96px;
+    }
+
+    .board-card p {
+        font-size: 1rem;
+        overflow-wrap: anywhere;
+    }
+
     .welcome__visual,
     .about__goals-grid,
     .mentoring__cards,
@@ -2429,10 +2466,6 @@ body:not(.lang-en) .modal__body [data-lang="gr"] {
 @media (max-width: 480px) {
     .hero__title {
         font-size: 2.5rem;
-    }
-
-    .board-grid {
-        grid-template-columns: repeat(2, 1fr);
     }
 }
 
