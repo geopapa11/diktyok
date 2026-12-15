@@ -755,6 +755,19 @@ body.has-banner .nav:not(.scrolled) {
     opacity: 1;
 }
 
+/* No photo yet: a soft person silhouette instead of the photo */
+.board-card__avatar--placeholder {
+    opacity: 1;
+    background: rgba(107, 144, 199, 0.14);
+}
+
+.board-card__avatar--placeholder svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: var(--color-primary-light);
+}
+
 .board-card__avatar img {
     width: 100%;
     height: 100%;
